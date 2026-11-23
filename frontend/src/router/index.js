@@ -45,6 +45,7 @@ const router = createRouter({
         { path: '', name: 'home', component: HomeView },
         { path: 'flash-sale', name: 'flash-sale', component: FlashSaleView },
         { path: 'books', name: 'customer-books', component: CustomerBookListView },
+        { path: 'search-by-image', name: 'search-by-image', component: () => import('@/views/customer/SearchByImageView.vue') },
         { path: 'books/:id', name: 'book-detail', component: BookDetailView },
         { path: 'cart', name: 'cart', component: CartView, meta: { requiresAuth: true } },
         { path: 'checkout', name: 'checkout', component: CheckoutView, meta: { requiresAuth: true } },
@@ -64,6 +65,7 @@ const router = createRouter({
       children: [
         { path: '', name: 'admin-dashboard', component: DashboardView },
         { path: 'site-config', name: 'admin-site-config', component: () => import('@/views/admin/SiteConfigView.vue') },
+        { path: 'category-config', name: 'admin-category-config', component: () => import('@/views/admin/CategoryHomeConfigView.vue') },
         { path: 'chat-knowledge', name: 'admin-chat-knowledge', component: () => import('@/views/admin/ChatKnowledgeView.vue') },
         { path: 'books', name: 'admin-books', component: BookListView },
         { path: 'books/reviews', name: 'admin-book-reviews', component: () => import('@/views/admin/BookReviewsView.vue') },
@@ -79,7 +81,14 @@ const router = createRouter({
         { path: 'orders', name: 'admin-orders', component: OrderListView },
         { path: 'orders/:id', name: 'admin-order-detail', component: OrderDetailView },
         { path: 'shipments', name: 'admin-shipments', component: OrderListView },
-        { path: 'users', name: 'admin-users', component: DashboardView },
+        {
+          path: 'users',
+          component: () => import('@/views/admin/UserView.vue'),
+          children: [
+            { path: '', name: 'admin-users', component: () => import('@/views/admin/UserListView.vue') },
+            { path: ':id', name: 'admin-user-detail', component: () => import('@/views/admin/UserDetailView.vue') },
+          ],
+        },
         { path: 'flash-sales', name: 'admin-flash-sales', component: AdminFlashSaleView },
         { path: 'vouchers', name: 'admin-vouchers', component: () => import('@/views/admin/VoucherView.vue') },
         { path: 'membership-tiers', name: 'admin-membership-tiers', component: () => import('@/views/admin/MembershipView.vue') },

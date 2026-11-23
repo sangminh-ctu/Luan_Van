@@ -54,6 +54,7 @@ app.use('/api/admin/books', verifyToken, requireAdmin, require('./routes/admin/b
 app.use('/api/admin/reviews', verifyToken, requireAdmin, require('./routes/admin/review.routes'));
 app.use('/api/admin/tags', verifyToken, requireAdmin, require('./routes/admin/tag.routes'));
 app.use('/api/admin/orders', verifyToken, requireAdmin, require('./routes/admin/order.routes'));
+app.use('/api/admin/users', verifyToken, requireAdmin, require('./routes/admin/user.routes'));
 app.use('/api/admin', verifyToken, requireAdmin, require('./routes/admin/inventory.routes'));
 
 // Global Error Handler

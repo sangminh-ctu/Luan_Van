@@ -16,6 +16,14 @@ export const useCategoryStore = defineStore('category', () => {
     return categoryTree.value.slice(0, 6);
   });
 
+  // Danh mục được chọn hiển thị ở khối "Danh mục sản phẩm" trên trang chủ
+  const homeCategories = computed(() => {
+    return flatCategories.value
+      .filter(c => c.show_on_home)
+      .slice()
+      .sort((a, b) => (a.home_sort_order - b.home_sort_order) || a.category_name.localeCompare(b.category_name, 'vi') || (a.category_id - b.category_id));
+  });
+
   const isCacheValid = computed(() => {
     return (
       lastFetched.value !== null &&
@@ -30,14 +38,20 @@ export const useCategoryStore = defineStore('category', () => {
       flat.push({
         category_id: parent.category_id,
         category_name: parent.category_name,
-        parent_category_id: null
+        parent_category_id: null,
+        image_url: parent.image_url || null,
+        show_on_home: Boolean(parent.show_on_home),
+        home_sort_order: Number(parent.home_sort_order) || 0
       });
       if (Array.isArray(parent.children)) {
         for (const child of parent.children) {
           flat.push({
             category_id: child.category_id,
             category_name: child.category_name,
-            parent_category_id: parent.category_id
+            parent_category_id: parent.category_id,
+            image_url: child.image_url || null,
+            show_on_home: Boolean(child.show_on_home),
+            home_sort_order: Number(child.home_sort_order) || 0
           });
         }
       }
@@ -120,6 +134,7 @@ export const useCategoryStore = defineStore('category', () => {
     categoryTree,
     flatCategories,
     visibleTopCategories,
+    homeCategories,
     isLoading,
     error,
     lastFetched,

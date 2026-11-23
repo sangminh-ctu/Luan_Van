@@ -1,0 +1,89 @@
+{
+  "environment": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 142 Stepping 9, GenuineIntel",
+    "cpu_count_logical": 4,
+    "torch_num_threads": 4,
+    "total_system_ram_gb": 7.9,
+    "packages": {
+      "python": "3.14.6",
+      "numpy": "2.5.5",
+      "psutil": "7.2.2",
+      "pillow": "13.0.0",
+      "torch": "2.15.0+cpu",
+      "open_clip": "4.2.2"
+    }
+  },
+  "encoder": {
+    "ready": true,
+    "backend": "open_clip_cpu",
+    "model_name": "ViT-B-32",
+    "pretrained": "laion2b_s34b_b79k",
+    "model_version": "clip-vit-b-32-laion2b_s34b_b79k",
+    "dimension": 512,
+    "cpu_threads": 4,
+    "load_time_ms": 3875.8
+  },
+  "dataset_info": {
+    "source_mode": "uploads_directory_files",
+    "image_files_count": 6,
+    "unique_sha256_files_count": 6,
+    "verified_distinct_book_ids": false,
+    "filenames": [
+      "book-1791817211217-7458159.png",
+      "book-1791818549691-219545475.jpg",
+      "book-1791821619275-959411371.webp",
+      "book-1792154846901-817782428.png",
+      "book-1792310703572-316017837.webp",
+      "book-1794977374558-777428700.jpg"
+    ]
+  },
+  "memory_mb": {
+    "before_model_load_rss_mb": 781.43,
+    "after_model_load_rss_mb": 1318.53,
+    "after_warmup_rss_mb": 1311.09,
+    "after_benchmark_rss_mb": 1125.32,
+    "max_sampled_rss_mb": 1318.53,
+    "os_peak_working_set_mb": 1924.16,
+    "model_load_delta_rss_mb": 537.1
+  },
+  "latency_single_image_ms": {
+    "warmup_runs": 3,
+    "measured_runs": 100,
+    "model_load_time_ms": 3875.84,
+    "mean_ms": 254.27,
+    "median_p50_ms": 238.94,
+    "p95_ms": 317.11,
+    "min_ms": 220.16,
+    "max_ms": 463.17
+  },
+  "cosine_search_in_memory_ms": {
+    "vectors_100": {
+      "mean_ms": 0.015,
+      "median_p50_ms": 0.0138,
+      "p95_ms": 0.0177,
+      "min_ms": 0.0113,
+      "max_ms": 0.0794
+    },
+    "vectors_1000": {
+      "mean_ms": 0.099,
+      "median_p50_ms": 0.0823,
+      "p95_ms": 0.1545,
+      "min_ms": 0.0788,
+      "max_ms": 0.5476
+    },
+    "vectors_10000": {
+      "mean_ms": 1.2006,
+      "median_p50_ms": 1.1694,
+      "p95_ms": 1.3443,
+      "min_ms": 1.119,
+      "max_ms": 1.3896
+    }
+  },
+  "pairwise_similarity": {
+    "self_similarity_mean": 1.0,
+    "distinct_image_files_unverified_book_ids_similarity_mean": 0.229,
+    "distinct_image_files_unverified_book_ids_similarity_max": 0.5061,
+    "distinct_image_files_unverified_book_ids_similarity_min": 0.0469
+  }
+}

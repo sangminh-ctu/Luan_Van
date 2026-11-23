@@ -49,25 +49,31 @@
       <FlashSaleSection @add-to-cart="handleAddToCart" />
 
       <!-- 3. DANH MỤC SẢN PHẨM (Dữ liệu thật từ DB) -->
-      <div class="bg-white rounded-4 shadow-sm p-3 mb-4">
-        <h5 class="fw-bold mb-3 text-dark text-uppercase">
+      <div v-if="homeCategories.length" class="bg-white rounded-4 shadow-sm p-3 p-md-4 mb-4">
+        <h5 class="fw-bold mb-3 text-dark text-uppercase d-flex align-items-center">
           <i class="bi bi-grid-fill text-danger me-2"></i>Danh mục sản phẩm
         </h5>
-        <div class="row row-cols-4 row-cols-md-6 row-cols-lg-8 g-3 text-center">
-          <div 
-            class="col cursor-pointer category-item" 
-            v-for="cat in categoriesList" 
+        <div class="row row-cols-3 row-cols-sm-4 row-cols-md-6 row-cols-lg-8 g-3 text-center">
+          <div
+            class="col cursor-pointer category-item"
+            v-for="cat in homeCategories"
             :key="cat.category_id"
             @click="filterByCategory(cat.category_id)"
           >
-            <div 
-              class="rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center shadow-sm category-circle"
-              :class="selectedCategory === cat.category_id ? 'bg-danger text-white' : 'bg-light text-danger'"
-              style="width: 72px; height: 72px; font-size: 26px;"
+            <div
+              class="mx-auto mb-2 d-flex align-items-center justify-content-center rounded-3 category-thumb-box"
+              :class="selectedCategory === cat.category_id ? 'border border-danger bg-danger-subtle' : 'bg-light'"
             >
-              <i class="bi bi-book"></i>
+              <img
+                v-if="cat.image_url && !brokenCategoryImages[cat.category_id]"
+                :src="formatImageUrl(cat.image_url)"
+                :alt="cat.category_name"
+                class="category-thumb-img"
+                @error="brokenCategoryImages[cat.category_id] = true"
+              />
+              <i v-else class="bi bi-book text-danger fs-2"></i>
             </div>
-            <div class="small fw-semibold text-truncate" :title="cat.category_name">
+            <div class="small fw-semibold text-truncate-2 category-name" :title="cat.category_name">
               {{ cat.category_name }}
             </div>
           </div>
@@ -288,7 +294,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { publicBookService } from '@/services/bookService';
-import { getBookCoverUrl } from '@/utils/imageHelper';
+import { getBookCoverUrl, formatImageUrl } from '@/utils/imageHelper';
 import { useCartStore } from '@/stores/cartStore';
 import { useCategoryStore } from '@/stores/categoryStore';
 
@@ -303,6 +309,8 @@ const categoryStore = useCategoryStore();
 
 // Trạng thái dữ liệu
 const categoriesList = ref([]);
+const homeCategories = computed(() => categoryStore.homeCategories);
+const brokenCategoryImages = ref({});
 const discountQuery = { on_sale: 'true', sort: 'discount_desc' };
 const newestQuery = { tag: 'Sách mới', sort: 'newest' };
 const exclusiveQuery = { tag: 'Độc quyền', sort: 'newest' };
@@ -417,10 +425,25 @@ onUnmounted(() => {
 .cursor-pointer {
   cursor: pointer;
 }
-.category-circle:hover {
-  background-color: #f8d7da !important;
-  color: #c92127 !important;
-  transition: all 0.2s;
+.category-thumb-box {
+  width: 96px;
+  height: 96px;
+  padding: 6px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+.category-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0.375rem;
+}
+.category-item:hover .category-thumb-box {
+  transform: translateY(-3px);
+  box-shadow: 0 0.35rem 0.75rem rgba(0, 0, 0, 0.1);
+}
+.category-item:hover .category-name {
+  color: #c92127;
 }
 .trend-tab {
   font-size: 15px;

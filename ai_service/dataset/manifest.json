@@ -1,0 +1,1452 @@
+{
+  "catalog_size": 32,
+  "validation_books_count": 20,
+  "test_books_count": 12,
+  "validation_book_ids": [
+    1,
+    2,
+    4,
+    7,
+    8,
+    9,
+    12,
+    13,
+    14,
+    17,
+    18,
+    19,
+    22,
+    23,
+    24,
+    27,
+    28,
+    29,
+    32,
+    33
+  ],
+  "test_book_ids": [
+    5,
+    6,
+    10,
+    11,
+    15,
+    16,
+    20,
+    21,
+    25,
+    26,
+    30,
+    31
+  ],
+  "ensured_cover_files": 31,
+  "summary": {
+    "total_samples": 140,
+    "validation_positive": 80,
+    "validation_negative": 6,
+    "test_positive": 48,
+    "test_negative": 6,
+    "real_photos_count": 0
+  },
+  "samples": [
+    {
+      "sample_id": "sim_1_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 1,
+      "title": "Tôi Thấy Hoa Vàng Trên Cỏ Xanh",
+      "image_path": "dataset/simulated/clean/book_1_clean.jpg"
+    },
+    {
+      "sample_id": "sim_1_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 1,
+      "title": "Tôi Thấy Hoa Vàng Trên Cỏ Xanh",
+      "image_path": "dataset/simulated/rotated/book_1_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_1_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 1,
+      "title": "Tôi Thấy Hoa Vàng Trên Cỏ Xanh",
+      "image_path": "dataset/simulated/blurred/book_1_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_1_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 1,
+      "title": "Tôi Thấy Hoa Vàng Trên Cỏ Xanh",
+      "image_path": "dataset/simulated/low_light/book_1_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_2_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 2,
+      "title": "Mắt Biếc",
+      "image_path": "dataset/simulated/clean/book_2_clean.jpg"
+    },
+    {
+      "sample_id": "sim_2_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 2,
+      "title": "Mắt Biếc",
+      "image_path": "dataset/simulated/rotated/book_2_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_2_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 2,
+      "title": "Mắt Biếc",
+      "image_path": "dataset/simulated/blurred/book_2_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_2_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 2,
+      "title": "Mắt Biếc",
+      "image_path": "dataset/simulated/low_light/book_2_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_4_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 4,
+      "title": "Nhà Giả Kim (Bản Thử Nghiệm)",
+      "image_path": "dataset/simulated/clean/book_4_clean.jpg"
+    },
+    {
+      "sample_id": "sim_4_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 4,
+      "title": "Nhà Giả Kim (Bản Thử Nghiệm)",
+      "image_path": "dataset/simulated/rotated/book_4_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_4_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 4,
+      "title": "Nhà Giả Kim (Bản Thử Nghiệm)",
+      "image_path": "dataset/simulated/blurred/book_4_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_4_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 4,
+      "title": "Nhà Giả Kim (Bản Thử Nghiệm)",
+      "image_path": "dataset/simulated/low_light/book_4_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_5_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 5,
+      "title": "Không Gia Đình",
+      "image_path": "dataset/simulated/clean/book_5_clean.jpg"
+    },
+    {
+      "sample_id": "sim_5_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 5,
+      "title": "Không Gia Đình",
+      "image_path": "dataset/simulated/rotated/book_5_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_5_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 5,
+      "title": "Không Gia Đình",
+      "image_path": "dataset/simulated/blurred/book_5_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_5_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 5,
+      "title": "Không Gia Đình",
+      "image_path": "dataset/simulated/low_light/book_5_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_6_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 6,
+      "title": "Hồ Điệp Và Kình Ngư",
+      "image_path": "dataset/simulated/clean/book_6_clean.jpg"
+    },
+    {
+      "sample_id": "sim_6_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 6,
+      "title": "Hồ Điệp Và Kình Ngư",
+      "image_path": "dataset/simulated/rotated/book_6_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_6_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 6,
+      "title": "Hồ Điệp Và Kình Ngư",
+      "image_path": "dataset/simulated/blurred/book_6_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_6_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 6,
+      "title": "Hồ Điệp Và Kình Ngư",
+      "image_path": "dataset/simulated/low_light/book_6_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_7_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 7,
+      "title": "Rừng Xanh Nước Bạc",
+      "image_path": "dataset/simulated/clean/book_7_clean.jpg"
+    },
+    {
+      "sample_id": "sim_7_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 7,
+      "title": "Rừng Xanh Nước Bạc",
+      "image_path": "dataset/simulated/rotated/book_7_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_7_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 7,
+      "title": "Rừng Xanh Nước Bạc",
+      "image_path": "dataset/simulated/blurred/book_7_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_7_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 7,
+      "title": "Rừng Xanh Nước Bạc",
+      "image_path": "dataset/simulated/low_light/book_7_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_8_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 8,
+      "title": "Cho Tôi Xin Một Vé Đi Tuổi Thơ",
+      "image_path": "dataset/simulated/clean/book_8_clean.jpg"
+    },
+    {
+      "sample_id": "sim_8_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 8,
+      "title": "Cho Tôi Xin Một Vé Đi Tuổi Thơ",
+      "image_path": "dataset/simulated/rotated/book_8_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_8_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 8,
+      "title": "Cho Tôi Xin Một Vé Đi Tuổi Thơ",
+      "image_path": "dataset/simulated/blurred/book_8_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_8_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 8,
+      "title": "Cho Tôi Xin Một Vé Đi Tuổi Thơ",
+      "image_path": "dataset/simulated/low_light/book_8_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_9_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 9,
+      "title": "Cô Gái Đến Từ Hôm Qua",
+      "image_path": "dataset/simulated/clean/book_9_clean.jpg"
+    },
+    {
+      "sample_id": "sim_9_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 9,
+      "title": "Cô Gái Đến Từ Hôm Qua",
+      "image_path": "dataset/simulated/rotated/book_9_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_9_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 9,
+      "title": "Cô Gái Đến Từ Hôm Qua",
+      "image_path": "dataset/simulated/blurred/book_9_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_9_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 9,
+      "title": "Cô Gái Đến Từ Hôm Qua",
+      "image_path": "dataset/simulated/low_light/book_9_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_10_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 10,
+      "title": "Ngồi Khóc Trên Cây",
+      "image_path": "dataset/simulated/clean/book_10_clean.jpg"
+    },
+    {
+      "sample_id": "sim_10_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 10,
+      "title": "Ngồi Khóc Trên Cây",
+      "image_path": "dataset/simulated/rotated/book_10_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_10_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 10,
+      "title": "Ngồi Khóc Trên Cây",
+      "image_path": "dataset/simulated/blurred/book_10_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_10_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 10,
+      "title": "Ngồi Khóc Trên Cây",
+      "image_path": "dataset/simulated/low_light/book_10_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_11_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 11,
+      "title": "Bàn Có Năm Chỗ Ngồi",
+      "image_path": "dataset/simulated/clean/book_11_clean.jpg"
+    },
+    {
+      "sample_id": "sim_11_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 11,
+      "title": "Bàn Có Năm Chỗ Ngồi",
+      "image_path": "dataset/simulated/rotated/book_11_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_11_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 11,
+      "title": "Bàn Có Năm Chỗ Ngồi",
+      "image_path": "dataset/simulated/blurred/book_11_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_11_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 11,
+      "title": "Bàn Có Năm Chỗ Ngồi",
+      "image_path": "dataset/simulated/low_light/book_11_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_12_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 12,
+      "title": "Đắc Nhân Tâm",
+      "image_path": "dataset/simulated/clean/book_12_clean.jpg"
+    },
+    {
+      "sample_id": "sim_12_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 12,
+      "title": "Đắc Nhân Tâm",
+      "image_path": "dataset/simulated/rotated/book_12_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_12_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 12,
+      "title": "Đắc Nhân Tâm",
+      "image_path": "dataset/simulated/blurred/book_12_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_12_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 12,
+      "title": "Đắc Nhân Tâm",
+      "image_path": "dataset/simulated/low_light/book_12_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_13_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 13,
+      "title": "Quẳng Gánh Lo Đi Và Vui Sống",
+      "image_path": "dataset/simulated/clean/book_13_clean.jpg"
+    },
+    {
+      "sample_id": "sim_13_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 13,
+      "title": "Quẳng Gánh Lo Đi Và Vui Sống",
+      "image_path": "dataset/simulated/rotated/book_13_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_13_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 13,
+      "title": "Quẳng Gánh Lo Đi Và Vui Sống",
+      "image_path": "dataset/simulated/blurred/book_13_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_13_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 13,
+      "title": "Quẳng Gánh Lo Đi Và Vui Sống",
+      "image_path": "dataset/simulated/low_light/book_13_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_14_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 14,
+      "title": "Muôn Kiếp Nhân Sinh",
+      "image_path": "dataset/simulated/clean/book_14_clean.jpg"
+    },
+    {
+      "sample_id": "sim_14_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 14,
+      "title": "Muôn Kiếp Nhân Sinh",
+      "image_path": "dataset/simulated/rotated/book_14_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_14_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 14,
+      "title": "Muôn Kiếp Nhân Sinh",
+      "image_path": "dataset/simulated/blurred/book_14_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_14_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 14,
+      "title": "Muôn Kiếp Nhân Sinh",
+      "image_path": "dataset/simulated/low_light/book_14_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_15_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 15,
+      "title": "Hành Trình Về Phương Đông",
+      "image_path": "dataset/simulated/clean/book_15_clean.jpg"
+    },
+    {
+      "sample_id": "sim_15_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 15,
+      "title": "Hành Trình Về Phương Đông",
+      "image_path": "dataset/simulated/rotated/book_15_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_15_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 15,
+      "title": "Hành Trình Về Phương Đông",
+      "image_path": "dataset/simulated/blurred/book_15_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_15_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 15,
+      "title": "Hành Trình Về Phương Đông",
+      "image_path": "dataset/simulated/low_light/book_15_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_16_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 16,
+      "title": "Dấu Chân Trên Cát",
+      "image_path": "dataset/simulated/clean/book_16_clean.jpg"
+    },
+    {
+      "sample_id": "sim_16_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 16,
+      "title": "Dấu Chân Trên Cát",
+      "image_path": "dataset/simulated/rotated/book_16_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_16_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 16,
+      "title": "Dấu Chân Trên Cát",
+      "image_path": "dataset/simulated/blurred/book_16_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_16_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 16,
+      "title": "Dấu Chân Trên Cát",
+      "image_path": "dataset/simulated/low_light/book_16_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_17_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 17,
+      "title": "Cánh Đồng Bất Tận",
+      "image_path": "dataset/simulated/clean/book_17_clean.jpg"
+    },
+    {
+      "sample_id": "sim_17_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 17,
+      "title": "Cánh Đồng Bất Tận",
+      "image_path": "dataset/simulated/rotated/book_17_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_17_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 17,
+      "title": "Cánh Đồng Bất Tận",
+      "image_path": "dataset/simulated/blurred/book_17_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_17_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 17,
+      "title": "Cánh Đồng Bất Tận",
+      "image_path": "dataset/simulated/low_light/book_17_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_18_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 18,
+      "title": "Khói Trời Lộng Lẫy",
+      "image_path": "dataset/simulated/clean/book_18_clean.jpg"
+    },
+    {
+      "sample_id": "sim_18_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 18,
+      "title": "Khói Trời Lộng Lẫy",
+      "image_path": "dataset/simulated/rotated/book_18_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_18_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 18,
+      "title": "Khói Trời Lộng Lẫy",
+      "image_path": "dataset/simulated/blurred/book_18_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_18_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 18,
+      "title": "Khói Trời Lộng Lẫy",
+      "image_path": "dataset/simulated/low_light/book_18_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_19_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 19,
+      "title": "Dế Mèn Phiêu Lưu Ký",
+      "image_path": "dataset/simulated/clean/book_19_clean.jpg"
+    },
+    {
+      "sample_id": "sim_19_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 19,
+      "title": "Dế Mèn Phiêu Lưu Ký",
+      "image_path": "dataset/simulated/rotated/book_19_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_19_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 19,
+      "title": "Dế Mèn Phiêu Lưu Ký",
+      "image_path": "dataset/simulated/blurred/book_19_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_19_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 19,
+      "title": "Dế Mèn Phiêu Lưu Ký",
+      "image_path": "dataset/simulated/low_light/book_19_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_20_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 20,
+      "title": "Số Đỏ",
+      "image_path": "dataset/simulated/clean/book_20_clean.jpg"
+    },
+    {
+      "sample_id": "sim_20_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 20,
+      "title": "Số Đỏ",
+      "image_path": "dataset/simulated/rotated/book_20_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_20_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 20,
+      "title": "Số Đỏ",
+      "image_path": "dataset/simulated/blurred/book_20_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_20_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 20,
+      "title": "Số Đỏ",
+      "image_path": "dataset/simulated/low_light/book_20_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_21_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 21,
+      "title": "Tắt Đèn",
+      "image_path": "dataset/simulated/clean/book_21_clean.jpg"
+    },
+    {
+      "sample_id": "sim_21_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 21,
+      "title": "Tắt Đèn",
+      "image_path": "dataset/simulated/rotated/book_21_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_21_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 21,
+      "title": "Tắt Đèn",
+      "image_path": "dataset/simulated/blurred/book_21_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_21_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 21,
+      "title": "Tắt Đèn",
+      "image_path": "dataset/simulated/low_light/book_21_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_22_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 22,
+      "title": "Chí Phèo",
+      "image_path": "dataset/simulated/clean/book_22_clean.jpg"
+    },
+    {
+      "sample_id": "sim_22_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 22,
+      "title": "Chí Phèo",
+      "image_path": "dataset/simulated/rotated/book_22_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_22_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 22,
+      "title": "Chí Phèo",
+      "image_path": "dataset/simulated/blurred/book_22_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_22_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 22,
+      "title": "Chí Phèo",
+      "image_path": "dataset/simulated/low_light/book_22_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_23_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 23,
+      "title": "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+      "image_path": "dataset/simulated/clean/book_23_clean.jpg"
+    },
+    {
+      "sample_id": "sim_23_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 23,
+      "title": "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+      "image_path": "dataset/simulated/rotated/book_23_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_23_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 23,
+      "title": "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+      "image_path": "dataset/simulated/blurred/book_23_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_23_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 23,
+      "title": "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+      "image_path": "dataset/simulated/low_light/book_23_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_24_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 24,
+      "title": "Tư Duy Nhanh Và Chậm",
+      "image_path": "dataset/simulated/clean/book_24_clean.jpg"
+    },
+    {
+      "sample_id": "sim_24_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 24,
+      "title": "Tư Duy Nhanh Và Chậm",
+      "image_path": "dataset/simulated/rotated/book_24_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_24_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 24,
+      "title": "Tư Duy Nhanh Và Chậm",
+      "image_path": "dataset/simulated/blurred/book_24_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_24_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 24,
+      "title": "Tư Duy Nhanh Và Chậm",
+      "image_path": "dataset/simulated/low_light/book_24_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_25_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 25,
+      "title": "Cha Giàu Cha Nghèo",
+      "image_path": "dataset/simulated/clean/book_25_clean.jpg"
+    },
+    {
+      "sample_id": "sim_25_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 25,
+      "title": "Cha Giàu Cha Nghèo",
+      "image_path": "dataset/simulated/rotated/book_25_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_25_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 25,
+      "title": "Cha Giàu Cha Nghèo",
+      "image_path": "dataset/simulated/blurred/book_25_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_25_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 25,
+      "title": "Cha Giàu Cha Nghèo",
+      "image_path": "dataset/simulated/low_light/book_25_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_26_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 26,
+      "title": "Nhà Đầu Tư Thông Minh",
+      "image_path": "dataset/simulated/clean/book_26_clean.jpg"
+    },
+    {
+      "sample_id": "sim_26_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 26,
+      "title": "Nhà Đầu Tư Thông Minh",
+      "image_path": "dataset/simulated/rotated/book_26_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_26_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 26,
+      "title": "Nhà Đầu Tư Thông Minh",
+      "image_path": "dataset/simulated/blurred/book_26_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_26_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 26,
+      "title": "Nhà Đầu Tư Thông Minh",
+      "image_path": "dataset/simulated/low_light/book_26_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_27_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 27,
+      "title": "Khởi Nghiệp Tinh Gọn",
+      "image_path": "dataset/simulated/clean/book_27_clean.jpg"
+    },
+    {
+      "sample_id": "sim_27_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 27,
+      "title": "Khởi Nghiệp Tinh Gọn",
+      "image_path": "dataset/simulated/rotated/book_27_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_27_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 27,
+      "title": "Khởi Nghiệp Tinh Gọn",
+      "image_path": "dataset/simulated/blurred/book_27_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_27_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 27,
+      "title": "Khởi Nghiệp Tinh Gọn",
+      "image_path": "dataset/simulated/low_light/book_27_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_28_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 28,
+      "title": "Từ Tốt Đến Vĩ Đại",
+      "image_path": "dataset/simulated/clean/book_28_clean.jpg"
+    },
+    {
+      "sample_id": "sim_28_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 28,
+      "title": "Từ Tốt Đến Vĩ Đại",
+      "image_path": "dataset/simulated/rotated/book_28_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_28_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 28,
+      "title": "Từ Tốt Đến Vĩ Đại",
+      "image_path": "dataset/simulated/blurred/book_28_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_28_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 28,
+      "title": "Từ Tốt Đến Vĩ Đại",
+      "image_path": "dataset/simulated/low_light/book_28_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_29_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 29,
+      "title": "Nguyên Lý Marketing",
+      "image_path": "dataset/simulated/clean/book_29_clean.jpg"
+    },
+    {
+      "sample_id": "sim_29_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 29,
+      "title": "Nguyên Lý Marketing",
+      "image_path": "dataset/simulated/rotated/book_29_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_29_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 29,
+      "title": "Nguyên Lý Marketing",
+      "image_path": "dataset/simulated/blurred/book_29_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_29_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 29,
+      "title": "Nguyên Lý Marketing",
+      "image_path": "dataset/simulated/low_light/book_29_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_30_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 30,
+      "title": "Lập Trình Python Cơ Bản",
+      "image_path": "dataset/simulated/clean/book_30_clean.jpg"
+    },
+    {
+      "sample_id": "sim_30_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 30,
+      "title": "Lập Trình Python Cơ Bản",
+      "image_path": "dataset/simulated/rotated/book_30_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_30_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 30,
+      "title": "Lập Trình Python Cơ Bản",
+      "image_path": "dataset/simulated/blurred/book_30_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_30_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 30,
+      "title": "Lập Trình Python Cơ Bản",
+      "image_path": "dataset/simulated/low_light/book_30_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_31_clean",
+      "group": "simulated",
+      "split": "test",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 31,
+      "title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+      "image_path": "dataset/simulated/clean/book_31_clean.jpg"
+    },
+    {
+      "sample_id": "sim_31_rotated",
+      "group": "simulated",
+      "split": "test",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 31,
+      "title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+      "image_path": "dataset/simulated/rotated/book_31_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_31_blurred",
+      "group": "simulated",
+      "split": "test",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 31,
+      "title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+      "image_path": "dataset/simulated/blurred/book_31_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_31_low_light",
+      "group": "simulated",
+      "split": "test",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 31,
+      "title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+      "image_path": "dataset/simulated/low_light/book_31_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_32_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 32,
+      "title": "Trí Tuệ Nhân Tạo Hiện Đại",
+      "image_path": "dataset/simulated/clean/book_32_clean.jpg"
+    },
+    {
+      "sample_id": "sim_32_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 32,
+      "title": "Trí Tuệ Nhân Tạo Hiện Đại",
+      "image_path": "dataset/simulated/rotated/book_32_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_32_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 32,
+      "title": "Trí Tuệ Nhân Tạo Hiện Đại",
+      "image_path": "dataset/simulated/blurred/book_32_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_32_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 32,
+      "title": "Trí Tuệ Nhân Tạo Hiện Đại",
+      "image_path": "dataset/simulated/low_light/book_32_low_light.jpg"
+    },
+    {
+      "sample_id": "sim_33_clean",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "clean",
+      "is_positive": true,
+      "expected_book_id": 33,
+      "title": "Hiểu Về Trái Tim",
+      "image_path": "dataset/simulated/clean/book_33_clean.jpg"
+    },
+    {
+      "sample_id": "sim_33_rotated",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "rotated",
+      "is_positive": true,
+      "expected_book_id": 33,
+      "title": "Hiểu Về Trái Tim",
+      "image_path": "dataset/simulated/rotated/book_33_rotated.jpg"
+    },
+    {
+      "sample_id": "sim_33_blurred",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "blurred",
+      "is_positive": true,
+      "expected_book_id": 33,
+      "title": "Hiểu Về Trái Tim",
+      "image_path": "dataset/simulated/blurred/book_33_blurred.jpg"
+    },
+    {
+      "sample_id": "sim_33_low_light",
+      "group": "simulated",
+      "split": "validation",
+      "condition": "low_light",
+      "is_positive": true,
+      "expected_book_id": 33,
+      "title": "Hiểu Về Trái Tim",
+      "image_path": "dataset/simulated/low_light/book_33_low_light.jpg"
+    },
+    {
+      "sample_id": "neg_book_1001",
+      "group": "negative",
+      "split": "validation",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Trăm Năm Cô Đơn",
+      "image_path": "dataset/negative/neg_book_1001.jpg"
+    },
+    {
+      "sample_id": "neg_book_1002",
+      "group": "negative",
+      "split": "test",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Rừng Na Uy",
+      "image_path": "dataset/negative/neg_book_1002.jpg"
+    },
+    {
+      "sample_id": "neg_book_1003",
+      "group": "negative",
+      "split": "validation",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Hoàng Tử Bé",
+      "image_path": "dataset/negative/neg_book_1003.jpg"
+    },
+    {
+      "sample_id": "neg_book_1004",
+      "group": "negative",
+      "split": "test",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Bố Già",
+      "image_path": "dataset/negative/neg_book_1004.jpg"
+    },
+    {
+      "sample_id": "neg_book_1005",
+      "group": "negative",
+      "split": "validation",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Suối Nguồn",
+      "image_path": "dataset/negative/neg_book_1005.jpg"
+    },
+    {
+      "sample_id": "neg_book_1006",
+      "group": "negative",
+      "split": "test",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Chiến Tranh Và Hòa Bình",
+      "image_path": "dataset/negative/neg_book_1006.jpg"
+    },
+    {
+      "sample_id": "neg_book_1007",
+      "group": "negative",
+      "split": "validation",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Tội Ác Và Hình Phạt",
+      "image_path": "dataset/negative/neg_book_1007.jpg"
+    },
+    {
+      "sample_id": "neg_book_1008",
+      "group": "negative",
+      "split": "test",
+      "condition": "out_of_catalog_book",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Lược Sử Loài Người",
+      "image_path": "dataset/negative/neg_book_1008.jpg"
+    },
+    {
+      "sample_id": "neg_nonbook_1",
+      "group": "negative",
+      "split": "validation",
+      "condition": "non_book_object",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Non-book image #1",
+      "image_path": "dataset/negative/neg_nonbook_1.jpg"
+    },
+    {
+      "sample_id": "neg_nonbook_2",
+      "group": "negative",
+      "split": "test",
+      "condition": "non_book_object",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Non-book image #2",
+      "image_path": "dataset/negative/neg_nonbook_2.jpg"
+    },
+    {
+      "sample_id": "neg_nonbook_3",
+      "group": "negative",
+      "split": "validation",
+      "condition": "non_book_object",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Non-book image #3",
+      "image_path": "dataset/negative/neg_nonbook_3.jpg"
+    },
+    {
+      "sample_id": "neg_nonbook_4",
+      "group": "negative",
+      "split": "test",
+      "condition": "non_book_object",
+      "is_positive": false,
+      "expected_book_id": null,
+      "title": "Non-book image #4",
+      "image_path": "dataset/negative/neg_nonbook_4.jpg"
+    }
+  ]
+}

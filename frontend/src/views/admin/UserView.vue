@@ -1,12 +1,5 @@
 <template>
-  <div class="p-3">
-    <h2>UserView</h2>
-    <p>N?i dung trang/component</p>
+  <div class="container-fluid py-2">
+    <RouterView />
   </div>
 </template>
-
-<script setup>
-</script>
-
-<style scoped>
-</style>

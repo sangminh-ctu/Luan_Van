@@ -12,6 +12,7 @@ const {
     Tag
 } = require('../../models/associations');
 const tagService = require('./tag.service');
+const imageSearchService = require('../image-search.service');
 
 // Tag gắn với sách (bỏ cột của bảng nối)
 const TAG_INCLUDE = {
@@ -203,11 +204,14 @@ class BookService {
                 const imageRecords = images.map((img, index) => {
                     const isPrimary = (img.is_primary === true || img.is_primary === 'true') && !hasPrimary;
                     if (isPrimary) hasPrimary = true;
+                    const finalPrimary = isPrimary || (index === 0 && !hasPrimary);
+                    if (finalPrimary) hasPrimary = true;
 
                     return {
                         book_id: bookId,
                         image_url: img.image_url,
-                        is_primary: isPrimary || (index === 0 && !hasPrimary)
+                        is_primary: finalPrimary,
+                        embedding_status: finalPrimary ? 'pending' : 'skipped',
                     };
                 });
                 await BookImage.bulkCreate(imageRecords, { transaction });
@@ -223,6 +227,11 @@ class BookService {
             await tagService.setBookTags(bookId, tag_ids, transaction);
 
             await transaction.commit();
+
+            // 6. Đồng bộ vector ảnh bìa chính (chạy ngầm không chặn phản hồi nếu AI service đang tắt)
+            imageSearchService.syncBookImagesForBook(bookId).catch(err => {
+                console.warn(`[image-search] sync after createBook(${bookId}) skipped: ${err.message}`);
+            });
 
             // Trả về cuốn sách vừa tạo kèm đầy đủ quan hệ
             return await this.getBookById(bookId);
@@ -298,31 +307,72 @@ class BookService {
                 }
             }
 
-            // 3. Cập nhật Hình ảnh SO KHỚP THEO image_id (Bảo toàn embedding_vector)
+            // 3. Cập nhật Hình ảnh SO KHỚP THEO image_id (Bảo toàn embedding_vector & kiểm soát vòng đời)
+            let deletedImageIds = [];
             if (images && Array.isArray(images)) {
                 const currentImages = await BookImage.findAll({ where: { book_id: bookId }, transaction });
-                const currentImgIds = currentImages.map(img => img.image_id);
-                const incomingImgIds = images.filter(img => img.image_id).map(img => img.image_id);
+                const currentById = new Map(currentImages.map(img => [Number(img.image_id), img]));
+                const currentImgIds = currentImages.map(img => Number(img.image_id));
+                const incomingImgIds = images.filter(img => img.image_id).map(img => Number(img.image_id));
 
                 // Xóa những ảnh không còn trong danh sách gửi lên
-                const idsToDelete = currentImgIds.filter(id => !incomingImgIds.includes(id));
-                if (idsToDelete.length > 0) {
-                    await BookImage.destroy({ where: { image_id: { [Op.in]: idsToDelete } }, transaction });
+                deletedImageIds = currentImgIds.filter(id => !incomingImgIds.includes(id));
+                if (deletedImageIds.length > 0) {
+                    await BookImage.destroy({ where: { image_id: { [Op.in]: deletedImageIds } }, transaction });
+                }
+
+                // Đảm bảo chỉ có đúng 1 ảnh có is_primary = true
+                let hasPrimary = false;
+                const normalizedImages = images.map((img, index) => {
+                    const wantsPrimary = (img.is_primary === true || img.is_primary === 'true') && !hasPrimary;
+                    if (wantsPrimary) hasPrimary = true;
+                    return { ...img, _finalPrimary: wantsPrimary, _index: index };
+                });
+                if (!hasPrimary && normalizedImages.length > 0) {
+                    normalizedImages[0]._finalPrimary = true;
                 }
 
                 // Cập nhật hoặc chèn mới
-                for (const img of images) {
-                    if (img.image_id) {
-                        // Ảnh đã tồn tại: chỉ cập nhật trạng thái is_primary, KHÔNG đụng đến embedding_vector
-                        await BookImage.update({
-                            is_primary: img.is_primary === true || img.is_primary === 'true'
-                        }, { where: { image_id: img.image_id }, transaction });
+                for (const img of normalizedImages) {
+                    const isPrimary = img._finalPrimary;
+                    if (img.image_id && currentById.has(Number(img.image_id))) {
+                        const existing = currentById.get(Number(img.image_id));
+                        const urlChanged = Boolean(img.image_url && img.image_url !== existing.image_url);
+                        const targetUrl = img.image_url || existing.image_url;
+                        const fileMeta = isPrimary
+                            ? imageSearchService.computeFileSha256(imageSearchService.resolveDiskPath(targetUrl))
+                            : null;
+                        const hashChanged = Boolean(
+                            isPrimary
+                            && existing.image_hash
+                            && (!fileMeta || fileMeta.hash !== existing.image_hash)
+                        );
+                        const updateFields = {
+                            is_primary: isPrimary,
+                            updated_at: new Date(),
+                        };
+                        if (urlChanged || hashChanged) {
+                            // Thay ảnh bìa (đổi URL hoặc ghi đè nội dung file trên đĩa) -> vô hiệu hóa vector cũ ('stale')
+                            updateFields.image_url = targetUrl;
+                            updateFields.embedding_vector = null;
+                            updateFields.image_hash = null;
+                            updateFields.embedding_status = isPrimary ? 'stale' : 'skipped';
+                        } else if (!isPrimary) {
+                            // Chuyển từ ảnh bìa sang ảnh phụ (trang ruột) -> bỏ qua embedding
+                            updateFields.embedding_vector = null;
+                            updateFields.embedding_status = 'skipped';
+                        } else if (existing.embedding_status === 'skipped' || !existing.embedding_vector) {
+                            // Chuyển từ ảnh phụ lên làm ảnh bìa chính -> đánh dấu cần tạo vector
+                            updateFields.embedding_status = 'pending';
+                        }
+                        await BookImage.update(updateFields, { where: { image_id: existing.image_id }, transaction });
                     } else {
                         // Ảnh mới hoàn toàn: chèn mới
                         await BookImage.create({
                             book_id: bookId,
                             image_url: img.image_url,
-                            is_primary: img.is_primary === true || img.is_primary === 'true'
+                            is_primary: isPrimary,
+                            embedding_status: isPrimary ? 'pending' : 'skipped',
                         }, { transaction });
                     }
                 }
@@ -332,6 +382,15 @@ class BookService {
             await tagService.setBookTags(bookId, tag_ids, transaction);
 
             await transaction.commit();
+
+            // 5. Đồng bộ RAM index và tạo vector cho ảnh bìa mới/thay đổi
+            if (deletedImageIds.length > 0) {
+                imageSearchService.notifyIndexRemove({ imageIds: deletedImageIds }).catch(() => {});
+            }
+            imageSearchService.syncBookImagesForBook(bookId).catch(err => {
+                console.warn(`[image-search] sync after updateBook(${bookId}) skipped: ${err.message}`);
+            });
+
             return await this.getBookById(bookId);
         } catch (error) {
             await transaction.rollback();
@@ -350,6 +409,11 @@ class BookService {
             throw err;
         }
         await book.update({ is_active: isActive });
+        if (book.is_active) {
+            imageSearchService.syncBookImagesForBook(bookId).catch(() => {});
+        } else {
+            imageSearchService.notifyIndexRemove({ bookIds: [Number(bookId)] }).catch(() => {});
+        }
         return book;
     }
 
@@ -367,6 +431,7 @@ class BookService {
         // Xóa sách (Database ON DELETE CASCADE sẽ dọn dẹp book_author, book_image, inventory)
         // Nếu sách đã có trong đơn hàng hoặc phiếu nhập xuất, PostgreSQL sẽ chặn với lỗi khóa ngoại
         await book.destroy();
+        imageSearchService.notifyIndexRemove({ bookIds: [Number(bookId)] }).catch(() => {});
         return { message: 'Đã xóa sách vĩnh viễn thành công' };
     }
 }

@@ -7,3 +7,5 @@ psutil>=5.9.0
 torch>=2.5.0
 torchvision>=0.20.0
 open-clip-torch>=2.29.0
+pytesseract>=0.3.13
+httpx>=0.28.0

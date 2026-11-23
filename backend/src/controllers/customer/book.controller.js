@@ -1,4 +1,5 @@
 const catalogService = require('../../services/customer/catalog.service');
+const imageSearchService = require('../../services/image-search.service');
 
 exports.getBooks = async (req, res, next) => {
     try {
@@ -43,5 +44,34 @@ exports.getRelatedBooks = async (req, res, next) => {
         res.status(200).json(related);
     } catch (error) {
         next(error);
+    }
+};
+
+exports.searchByImage = async (req, res, next) => {
+    try {
+        if (!req.file || !req.file.buffer || !req.file.buffer.length) {
+            return res.status(400).json({ message: 'Vui lòng chọn một file ảnh bìa sách để tìm kiếm.' });
+        }
+        const mode = req.query.mode || req.body?.mode || 'hybrid';
+        const topK = req.query.top_k || req.body?.top_k || 5;
+        const result = await imageSearchService.searchBooksByImage(
+            req.file.buffer,
+            req.file.originalname || 'cover.jpg',
+            {
+                mode,
+                topK,
+                alpha: req.query.alpha ?? req.body?.alpha,
+                tauClip: req.query.tau_clip ?? req.body?.tau_clip,
+                tauOcr: req.query.tau_ocr ?? req.body?.tau_ocr,
+                tauHybrid: req.query.tau_hybrid ?? req.body?.tau_hybrid,
+                tauClipFallback: req.query.tau_clip_fallback ?? req.body?.tau_clip_fallback,
+            },
+        );
+        return res.status(200).json(result);
+    } catch (error) {
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        return next(error);
     }
 };

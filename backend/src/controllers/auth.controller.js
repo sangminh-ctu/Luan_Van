@@ -1,5 +1,5 @@
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const { issueToken } = require('../services/auth-token');
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const User = require('../models/user.model');
@@ -8,9 +8,6 @@ const voucherService = require('../services/voucher.service');
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^(0|\+84)\d{9}$/;
-
-// HELPER: Lấy secret từ process.env (fallback cho an toàn)
-const getJwtSecret = () => process.env.JWT_SECRET || 'fallback_secret_key';
 
 exports.register = async (req, res) => {
     try {
@@ -46,11 +43,7 @@ exports.register = async (req, res) => {
             role: 'customer' // Tuyệt đối luôn là customer
         });
 
-        const token = jwt.sign(
-            { user_id: newUser.user_id, role: newUser.role },
-            getJwtSecret(),
-            { expiresIn: '1d' }
-        );
+        const token = issueToken(newUser);
 
         const userResponse = {
             user_id: newUser.user_id,
@@ -88,11 +81,11 @@ exports.login = async (req, res) => {
             return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
         }
 
-        const token = jwt.sign(
-            { user_id: user.user_id, role: user.role },
-            getJwtSecret(),
-            { expiresIn: '1d' }
-        );
+        if (user.status === 'locked') {
+            return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ cửa hàng." });
+        }
+
+        const token = issueToken(user);
 
         const userResponse = {
             user_id: user.user_id,
@@ -137,11 +130,11 @@ exports.adminLogin = async (req, res) => {
             return res.status(403).json({ message: "Tài khoản này không có quyền quản trị" });
         }
 
-        const token = jwt.sign(
-            { user_id: user.user_id, role: user.role },
-            getJwtSecret(),
-            { expiresIn: '1d' }
-        );
+        if (user.status === 'locked') {
+            return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ cửa hàng." });
+        }
+
+        const token = issueToken(user);
 
         const userResponse = {
             user_id: user.user_id,
@@ -163,7 +156,7 @@ exports.me = async (req, res) => {
     try {
         const userId = req.user.user_id;
         const user = await User.findByPk(userId, {
-            attributes: { exclude: ['password'] }
+            attributes: { exclude: ['password', 'auth_version'] }
         });
 
         if (!user) {

@@ -35,7 +35,7 @@ class CatalogService {
      */
     async getCategories() {
         const rawCategories = await Category.findAll({
-            attributes: ['category_id', 'category_name', 'parent_category_id'],
+            attributes: ['category_id', 'category_name', 'parent_category_id', 'image_url', 'show_on_home', 'home_sort_order'],
             raw: true
         });
 
@@ -49,6 +49,9 @@ class CatalogService {
                     category_id: cat.category_id,
                     category_name: cat.category_name,
                     parent_category_id: null,
+                    image_url: cat.image_url || null,
+                    show_on_home: Boolean(cat.show_on_home),
+                    home_sort_order: Number(cat.home_sort_order) || 0,
                     children: []
                 });
             } else {
@@ -59,7 +62,10 @@ class CatalogService {
                 childrenMap.get(pId).push({
                     category_id: cat.category_id,
                     category_name: cat.category_name,
-                    parent_category_id: pId
+                    parent_category_id: pId,
+                    image_url: cat.image_url || null,
+                    show_on_home: Boolean(cat.show_on_home),
+                    home_sort_order: Number(cat.home_sort_order) || 0
                 });
             }
         }

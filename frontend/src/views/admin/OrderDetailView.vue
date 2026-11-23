@@ -20,8 +20,8 @@
     <!-- Header & Nút quay lại -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div>
-        <router-link to="/admin/orders" class="text-decoration-none text-secondary small fw-semibold">
-          <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách đơn hàng
+        <router-link :to="backLink" class="text-decoration-none text-secondary small fw-semibold">
+          <i class="bi bi-arrow-left me-1"></i>{{ backLink.name === 'admin-user-detail' ? 'Quay lại chi tiết người dùng' : 'Quay lại danh sách đơn hàng' }}
         </router-link>
         <div class="d-flex align-items-center gap-3 mt-1">
           <h4 class="fw-bold text-dark mb-0">
@@ -416,6 +416,12 @@ import { adminOrderService, orderService } from '@/services/orderService';
 import { getBookCoverUrl } from '@/utils/imageHelper';
 
 const route = useRoute();
+const backLink = computed(() => {
+  const { fromUser, ...query } = route.query;
+  return typeof fromUser === 'string' && /^\d+$/.test(fromUser)
+    ? { name: 'admin-user-detail', params: { id: fromUser }, query }
+    : { name: 'admin-orders' };
+});
 const order = ref(null);
 const checkingPayment = ref(false), paymentMessage = ref('');
 const paymentBlocked = computed(() => order.value?.payment_method === 'vnpay' && (order.value.payment_status !== 'paid' || order.value.payment_review_required));

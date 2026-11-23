@@ -1,0 +1,4 @@
+﻿experiment,method,mode,test_positive,test_negative,top1_acc_pct,top5_acc_pct,far_pct,frr_pct,mean_latency_ms,p95_latency_ms
+TN1,CLIP pretrained (ViT-B/32),clip,48,6,95.83,97.92,16.67,2.08,321.91,738.58
+TN2,Tesseract OCR (vie+eng),ocr,48,6,89.58,89.58,0.0,10.42,1594.13,3353.6
+TN3,CLIP + OCR (Adaptive Fusion),hybrid,48,6,100.0,100.0,0.0,0.0,1916.04,3572.98

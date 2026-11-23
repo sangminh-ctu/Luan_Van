@@ -1,10 +1,22 @@
 import api from './api';
 
+export const adminUserService = {
+    list: (params, signal) => api.get('/admin/users', { params, signal }).then(res => res.data),
+    detail: (id, signal) => api.get(`/admin/users/${encodeURIComponent(id)}`, { signal }).then(res => res.data),
+    updateStatus: (id, payload) => api.patch(`/admin/users/${encodeURIComponent(id)}/status`, payload).then(res => res.data)
+};
+
 export const categoryService = {
     getAll: () => api.get('/admin/categories').then(res => res.data),
     create: (data) => api.post('/admin/categories', data).then(res => res.data),
     update: (id, data) => api.put(`/admin/categories/${id}`, data).then(res => res.data),
-    delete: (id) => api.delete(`/admin/categories/${id}`).then(res => res.data)
+    delete: (id) => api.delete(`/admin/categories/${id}`).then(res => res.data),
+    updateHomeDisplay: (items) => api.put('/admin/categories/home-display', { items }).then(res => res.data),
+    uploadImage: (file) => {
+        const data = new FormData();
+        data.append('image', file);
+        return api.post('/admin/categories/upload-image', data).then(res => res.data);
+    }
 };
 
 export const authorService = {

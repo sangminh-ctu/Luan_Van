@@ -1,0 +1,13 @@
+﻿experiment,method,condition,samples,top1_acc_pct,top5_acc_pct,frr_pct
+TN1,CLIP pretrained (ViT-B/32),blurred,12,100.0,100.0,0.0
+TN1,CLIP pretrained (ViT-B/32),clean,12,100.0,100.0,0.0
+TN1,CLIP pretrained (ViT-B/32),low_light,12,100.0,100.0,0.0
+TN1,CLIP pretrained (ViT-B/32),rotated,12,83.33,91.67,8.33
+TN2,Tesseract OCR (vie+eng),blurred,12,58.33,58.33,41.67
+TN2,Tesseract OCR (vie+eng),clean,12,100.0,100.0,0.0
+TN2,Tesseract OCR (vie+eng),low_light,12,100.0,100.0,0.0
+TN2,Tesseract OCR (vie+eng),rotated,12,100.0,100.0,0.0
+TN3,CLIP + OCR (Adaptive Fusion),blurred,12,100.0,100.0,0.0
+TN3,CLIP + OCR (Adaptive Fusion),clean,12,100.0,100.0,0.0
+TN3,CLIP + OCR (Adaptive Fusion),low_light,12,100.0,100.0,0.0
+TN3,CLIP + OCR (Adaptive Fusion),rotated,12,100.0,100.0,0.0

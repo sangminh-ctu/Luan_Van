@@ -1,0 +1,279 @@
+{
+  "tuned_params": {
+    "alpha": 0.4,
+    "tau_clip": 0.6,
+    "tau_ocr": 0.55,
+    "tau_hybrid": 0.5,
+    "tau_clip_fallback": 0.6
+  },
+  "summary": [
+    {
+      "experiment": "TN1",
+      "method": "CLIP pretrained (ViT-B/32)",
+      "mode": "clip",
+      "test_positive": 48,
+      "test_negative": 6,
+      "top1_acc_pct": 95.83,
+      "top5_acc_pct": 97.92,
+      "far_pct": 16.67,
+      "frr_pct": 2.08,
+      "mean_latency_ms": 321.91,
+      "p95_latency_ms": 738.58
+    },
+    {
+      "experiment": "TN2",
+      "method": "Tesseract OCR (vie+eng)",
+      "mode": "ocr",
+      "test_positive": 48,
+      "test_negative": 6,
+      "top1_acc_pct": 89.58,
+      "top5_acc_pct": 89.58,
+      "far_pct": 0.0,
+      "frr_pct": 10.42,
+      "mean_latency_ms": 1594.13,
+      "p95_latency_ms": 3353.6
+    },
+    {
+      "experiment": "TN3",
+      "method": "CLIP + OCR (Adaptive Fusion)",
+      "mode": "hybrid",
+      "test_positive": 48,
+      "test_negative": 6,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "far_pct": 0.0,
+      "frr_pct": 0.0,
+      "mean_latency_ms": 1916.04,
+      "p95_latency_ms": 3572.98
+    }
+  ],
+  "by_condition": [
+    {
+      "experiment": "TN1",
+      "method": "CLIP pretrained (ViT-B/32)",
+      "condition": "blurred",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN1",
+      "method": "CLIP pretrained (ViT-B/32)",
+      "condition": "clean",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN1",
+      "method": "CLIP pretrained (ViT-B/32)",
+      "condition": "low_light",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN1",
+      "method": "CLIP pretrained (ViT-B/32)",
+      "condition": "rotated",
+      "samples": 12,
+      "top1_acc_pct": 83.33,
+      "top5_acc_pct": 91.67,
+      "frr_pct": 8.33
+    },
+    {
+      "experiment": "TN2",
+      "method": "Tesseract OCR (vie+eng)",
+      "condition": "blurred",
+      "samples": 12,
+      "top1_acc_pct": 58.33,
+      "top5_acc_pct": 58.33,
+      "frr_pct": 41.67
+    },
+    {
+      "experiment": "TN2",
+      "method": "Tesseract OCR (vie+eng)",
+      "condition": "clean",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN2",
+      "method": "Tesseract OCR (vie+eng)",
+      "condition": "low_light",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN2",
+      "method": "Tesseract OCR (vie+eng)",
+      "condition": "rotated",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN3",
+      "method": "CLIP + OCR (Adaptive Fusion)",
+      "condition": "blurred",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN3",
+      "method": "CLIP + OCR (Adaptive Fusion)",
+      "condition": "clean",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN3",
+      "method": "CLIP + OCR (Adaptive Fusion)",
+      "condition": "low_light",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    },
+    {
+      "experiment": "TN3",
+      "method": "CLIP + OCR (Adaptive Fusion)",
+      "condition": "rotated",
+      "samples": 12,
+      "top1_acc_pct": 100.0,
+      "top5_acc_pct": 100.0,
+      "frr_pct": 0.0
+    }
+  ],
+  "errors": {
+    "TN1": [
+      {
+        "sample_id": "sim_5_rotated",
+        "condition": "rotated",
+        "type": "false_rejection",
+        "expected_book_id": 5,
+        "expected_title": "Không Gia Đình",
+        "predicted_book_id": 31,
+        "predicted_title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+        "top_score": 0.59,
+        "clip_score": 0.59,
+        "ocr_score": 0.0785,
+        "ocr_reliable": true,
+        "ocr_text": "KHÔNG GIA ĐÌNH | HECTOR MALOT | {SBN 9796041071058 | NHA sACH MISA"
+      },
+      {
+        "sample_id": "sim_26_rotated",
+        "condition": "rotated",
+        "type": "misclassification",
+        "expected_book_id": 26,
+        "expected_title": "Nhà Đầu Tư Thông Minh",
+        "predicted_book_id": 31,
+        "predicted_title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+        "top_score": 0.6977,
+        "clip_score": 0.6977,
+        "ocr_score": 0.0785,
+        "ocr_reliable": true,
+        "ocr_text": "NHÀ DAU Tu THONG | MINH | BENJAMIN GRAHAM | ISBN 978604, 140196 | NHÀ SÁCH MISA"
+      },
+      {
+        "sample_id": "neg_book_1008",
+        "condition": "out_of_catalog_book",
+        "type": "false_acceptance",
+        "expected_book_id": null,
+        "expected_title": "Lược Sử Loài Người",
+        "predicted_book_id": 2,
+        "predicted_title": "Mắt Biếc",
+        "top_score": 0.6578,
+        "clip_score": 0.6578,
+        "ocr_score": 0.0,
+        "ocr_reliable": true,
+        "ocr_text": "LƯỢC SỬ LOÀI | NGƯỜI | YUVAL NOAH HARARI | ISBN 9786049990083 | NHA SACH MISA"
+      }
+    ],
+    "TN2": [
+      {
+        "sample_id": "sim_5_blurred",
+        "condition": "blurred",
+        "type": "false_rejection",
+        "expected_book_id": 5,
+        "expected_title": "Không Gia Đình",
+        "predicted_book_id": 5,
+        "predicted_title": "Không Gia Đình",
+        "top_score": 0.0,
+        "clip_score": 0.913,
+        "ocr_score": 0.0,
+        "ocr_reliable": false,
+        "ocr_text": ""
+      },
+      {
+        "sample_id": "sim_16_blurred",
+        "condition": "blurred",
+        "type": "false_rejection",
+        "expected_book_id": 16,
+        "expected_title": "Dấu Chân Trên Cát",
+        "predicted_book_id": 16,
+        "predicted_title": "Dấu Chân Trên Cát",
+        "top_score": 0.5065,
+        "clip_score": 0.8376,
+        "ocr_score": 0.5065,
+        "ocr_reliable": true,
+        "ocr_text": "NQUYÊN PHONG"
+      },
+      {
+        "sample_id": "sim_20_blurred",
+        "condition": "blurred",
+        "type": "false_rejection",
+        "expected_book_id": 20,
+        "expected_title": "Số Đỏ",
+        "predicted_book_id": 20,
+        "predicted_title": "Số Đỏ",
+        "top_score": 0.0,
+        "clip_score": 0.8952,
+        "ocr_score": 0.0,
+        "ocr_reliable": false,
+        "ocr_text": ""
+      },
+      {
+        "sample_id": "sim_25_blurred",
+        "condition": "blurred",
+        "type": "false_rejection",
+        "expected_book_id": 25,
+        "expected_title": "Cha Giàu Cha Nghèo",
+        "predicted_book_id": 25,
+        "predicted_title": "Cha Giàu Cha Nghèo",
+        "top_score": 0.0,
+        "clip_score": 0.8766,
+        "ocr_score": 0.0,
+        "ocr_reliable": false,
+        "ocr_text": ""
+      },
+      {
+        "sample_id": "sim_30_blurred",
+        "condition": "blurred",
+        "type": "false_rejection",
+        "expected_book_id": 30,
+        "expected_title": "Lập Trình Python Cơ Bản",
+        "predicted_book_id": 30,
+        "predicted_title": "Lập Trình Python Cơ Bản",
+        "top_score": 0.0,
+        "clip_score": 0.844,
+        "ocr_score": 0.0,
+        "ocr_reliable": false,
+        "ocr_text": ""
+      }
+    ],
+    "TN3": []
+  }
+}

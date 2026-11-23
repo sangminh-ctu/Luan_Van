@@ -28,6 +28,16 @@ const User = sequelize.define('User', {
         allowNull: false, 
         defaultValue: 'customer' 
     },
+    status: {
+        type: DataTypes.STRING(10),
+        allowNull: false,
+        defaultValue: 'active'
+    },
+    auth_version: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0
+    },
     reward_points_balance: { 
         type: DataTypes.INTEGER, 
         defaultValue: 0 

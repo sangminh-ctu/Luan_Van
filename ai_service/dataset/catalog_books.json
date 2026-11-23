@@ -1,0 +1,290 @@
+[
+  {
+    "book_id": 1,
+    "title": "Tôi Thấy Hoa Vàng Trên Cỏ Xanh",
+    "isbn": "9786041071018",
+    "category_id": 2,
+    "authors": "Nguyễn Nhật Ánh",
+    "image_id": 11,
+    "image_url": "/uploads/books/eval-cover-book-1.png"
+  },
+  {
+    "book_id": 2,
+    "title": "Mắt Biếc",
+    "isbn": "9786041071025",
+    "category_id": 4,
+    "authors": "Nguyễn Nhật Ánh",
+    "image_id": 10,
+    "image_url": "/uploads/books/eval-cover-book-2.png"
+  },
+  {
+    "book_id": 4,
+    "title": "Nhà Giả Kim (Bản Thử Nghiệm)",
+    "isbn": "9786041071049",
+    "category_id": 1,
+    "authors": "Paulo Coelho",
+    "image_id": 18,
+    "image_url": "/uploads/books/book-1794977374558-777428700.jpg"
+  },
+  {
+    "book_id": 5,
+    "title": "Không Gia Đình",
+    "isbn": "9786041071056",
+    "category_id": 1,
+    "authors": "Hector Malot",
+    "image_id": 6,
+    "image_url": "/uploads/books/eval-cover-book-5.png"
+  },
+  {
+    "book_id": 6,
+    "title": "Hồ Điệp Và Kình Ngư",
+    "isbn": "9786041071063",
+    "category_id": 4,
+    "authors": "Tuế Kiến",
+    "image_id": 12,
+    "image_url": "/uploads/books/eval-cover-book-6.png"
+  },
+  {
+    "book_id": 7,
+    "title": "Rừng Xanh Nước Bạc",
+    "isbn": "9786041071070",
+    "category_id": 4,
+    "authors": "Nguyên Phong",
+    "image_id": 15,
+    "image_url": "/uploads/books/eval-cover-book-7.png"
+  },
+  {
+    "book_id": 8,
+    "title": "Cho Tôi Xin Một Vé Đi Tuổi Thơ",
+    "isbn": "9786041140011",
+    "category_id": 1,
+    "authors": "Nguyễn Nhật Ánh",
+    "image_id": 23,
+    "image_url": "/uploads/books/eval-cover-book-8.png"
+  },
+  {
+    "book_id": 9,
+    "title": "Cô Gái Đến Từ Hôm Qua",
+    "isbn": "9786041140028",
+    "category_id": 4,
+    "authors": "Nguyễn Nhật Ánh",
+    "image_id": 24,
+    "image_url": "/uploads/books/eval-cover-book-9.png"
+  },
+  {
+    "book_id": 10,
+    "title": "Ngồi Khóc Trên Cây",
+    "isbn": "9786041140035",
+    "category_id": 4,
+    "authors": "Nguyễn Nhật Ánh",
+    "image_id": 25,
+    "image_url": "/uploads/books/eval-cover-book-10.png"
+  },
+  {
+    "book_id": 11,
+    "title": "Bàn Có Năm Chỗ Ngồi",
+    "isbn": "9786041140042",
+    "category_id": 1,
+    "authors": "Nguyễn Nhật Ánh",
+    "image_id": 26,
+    "image_url": "/uploads/books/eval-cover-book-11.png"
+  },
+  {
+    "book_id": 12,
+    "title": "Đắc Nhân Tâm",
+    "isbn": "9786041140059",
+    "category_id": 3,
+    "authors": "Dale Carnegie",
+    "image_id": 27,
+    "image_url": "/uploads/books/eval-cover-book-12.png"
+  },
+  {
+    "book_id": 13,
+    "title": "Quẳng Gánh Lo Đi Và Vui Sống",
+    "isbn": "9786041140066",
+    "category_id": 3,
+    "authors": "Dale Carnegie",
+    "image_id": 28,
+    "image_url": "/uploads/books/eval-cover-book-13.png"
+  },
+  {
+    "book_id": 14,
+    "title": "Muôn Kiếp Nhân Sinh",
+    "isbn": "9786041140073",
+    "category_id": 3,
+    "authors": "Nguyên Phong",
+    "image_id": 29,
+    "image_url": "/uploads/books/eval-cover-book-14.png"
+  },
+  {
+    "book_id": 15,
+    "title": "Hành Trình Về Phương Đông",
+    "isbn": "9786041140080",
+    "category_id": 3,
+    "authors": "Nguyên Phong",
+    "image_id": 30,
+    "image_url": "/uploads/books/eval-cover-book-15.png"
+  },
+  {
+    "book_id": 16,
+    "title": "Dấu Chân Trên Cát",
+    "isbn": "9786041140097",
+    "category_id": 4,
+    "authors": "Nguyên Phong",
+    "image_id": 31,
+    "image_url": "/uploads/books/eval-cover-book-16.png"
+  },
+  {
+    "book_id": 17,
+    "title": "Cánh Đồng Bất Tận",
+    "isbn": "9786041140103",
+    "category_id": 11,
+    "authors": "Nguyễn Ngọc Tư",
+    "image_id": 32,
+    "image_url": "/uploads/books/eval-cover-book-17.png"
+  },
+  {
+    "book_id": 18,
+    "title": "Khói Trời Lộng Lẫy",
+    "isbn": "9786041140110",
+    "category_id": 11,
+    "authors": "Nguyễn Ngọc Tư",
+    "image_id": 33,
+    "image_url": "/uploads/books/eval-cover-book-18.png"
+  },
+  {
+    "book_id": 19,
+    "title": "Dế Mèn Phiêu Lưu Ký",
+    "isbn": "9786041140127",
+    "category_id": 1,
+    "authors": "Tô Hoài",
+    "image_id": 34,
+    "image_url": "/uploads/books/eval-cover-book-19.png"
+  },
+  {
+    "book_id": 20,
+    "title": "Số Đỏ",
+    "isbn": "9786041140134",
+    "category_id": 4,
+    "authors": "Vũ Trọng Phụng",
+    "image_id": 35,
+    "image_url": "/uploads/books/eval-cover-book-20.png"
+  },
+  {
+    "book_id": 21,
+    "title": "Tắt Đèn",
+    "isbn": "9786041140141",
+    "category_id": 4,
+    "authors": "Ngô Tất Tố",
+    "image_id": 36,
+    "image_url": "/uploads/books/eval-cover-book-21.png"
+  },
+  {
+    "book_id": 22,
+    "title": "Chí Phèo",
+    "isbn": "9786041140158",
+    "category_id": 11,
+    "authors": "Nam Cao",
+    "image_id": 37,
+    "image_url": "/uploads/books/eval-cover-book-22.png"
+  },
+  {
+    "book_id": 23,
+    "title": "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+    "isbn": "9786041140165",
+    "category_id": 3,
+    "authors": "Rosie Nguyễn",
+    "image_id": 38,
+    "image_url": "/uploads/books/eval-cover-book-23.png"
+  },
+  {
+    "book_id": 24,
+    "title": "Tư Duy Nhanh Và Chậm",
+    "isbn": "9786041140172",
+    "category_id": 2,
+    "authors": "Daniel Kahneman",
+    "image_id": 39,
+    "image_url": "/uploads/books/eval-cover-book-24.png"
+  },
+  {
+    "book_id": 25,
+    "title": "Cha Giàu Cha Nghèo",
+    "isbn": "9786041140189",
+    "category_id": 2,
+    "authors": "Robert Kiyosaki",
+    "image_id": 40,
+    "image_url": "/uploads/books/eval-cover-book-25.png"
+  },
+  {
+    "book_id": 26,
+    "title": "Nhà Đầu Tư Thông Minh",
+    "isbn": "9786041140196",
+    "category_id": 2,
+    "authors": "Benjamin Graham",
+    "image_id": 41,
+    "image_url": "/uploads/books/eval-cover-book-26.png"
+  },
+  {
+    "book_id": 27,
+    "title": "Khởi Nghiệp Tinh Gọn",
+    "isbn": "9786041140202",
+    "category_id": 6,
+    "authors": "Eric Ries",
+    "image_id": 42,
+    "image_url": "/uploads/books/eval-cover-book-27.png"
+  },
+  {
+    "book_id": 28,
+    "title": "Từ Tốt Đến Vĩ Đại",
+    "isbn": "9786041140219",
+    "category_id": 6,
+    "authors": "Jim Collins",
+    "image_id": 43,
+    "image_url": "/uploads/books/eval-cover-book-28.png"
+  },
+  {
+    "book_id": 29,
+    "title": "Nguyên Lý Marketing",
+    "isbn": "9786041140226",
+    "category_id": 7,
+    "authors": "Philip Kotler",
+    "image_id": 44,
+    "image_url": "/uploads/books/eval-cover-book-29.png"
+  },
+  {
+    "book_id": 30,
+    "title": "Lập Trình Python Cơ Bản",
+    "isbn": "9786041140233",
+    "category_id": 9,
+    "authors": "Minh Sang",
+    "image_id": 45,
+    "image_url": "/uploads/books/eval-cover-book-30.png"
+  },
+  {
+    "book_id": 31,
+    "title": "Cấu Trúc Dữ Liệu Và Giải Thuật",
+    "isbn": "9786041140240",
+    "category_id": 9,
+    "authors": "Minh Sang",
+    "image_id": 46,
+    "image_url": "/uploads/books/eval-cover-book-31.png"
+  },
+  {
+    "book_id": 32,
+    "title": "Trí Tuệ Nhân Tạo Hiện Đại",
+    "isbn": "9786041140257",
+    "category_id": 9,
+    "authors": "Minh Sang",
+    "image_id": 47,
+    "image_url": "/uploads/books/eval-cover-book-32.png"
+  },
+  {
+    "book_id": 33,
+    "title": "Hiểu Về Trái Tim",
+    "isbn": "9786041140264",
+    "category_id": 13,
+    "authors": "Minh Niệm",
+    "image_id": 48,
+    "image_url": "/uploads/books/eval-cover-book-33.png"
+  }
+]

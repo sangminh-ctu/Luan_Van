@@ -192,6 +192,14 @@ onBeforeUnmount(() => {
               @keyup.enter="handleSearch"
               style="font-size: 14px; background: transparent; height: 38px;"
             >
+            <router-link
+              to="/search-by-image"
+              class="btn btn-link text-secondary d-flex align-items-center justify-content-center px-2 text-decoration-none hover-danger"
+              title="Tìm kiếm sách bằng hình ảnh bìa (AI)"
+              aria-label="Tìm kiếm sách bằng hình ảnh bìa"
+            >
+              <i class="bi bi-camera fs-5"></i>
+            </router-link>
             <button 
               class="btn border-0 d-flex align-items-center justify-content-center" 
               style="border-radius: 6px; width: 65px; height: 38px; background-color: #c92127;"
