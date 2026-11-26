@@ -3,7 +3,11 @@ import api from './api';
 export const adminUserService = {
     list: (params, signal) => api.get('/admin/users', { params, signal }).then(res => res.data),
     detail: (id, signal) => api.get(`/admin/users/${encodeURIComponent(id)}`, { signal }).then(res => res.data),
-    updateStatus: (id, payload) => api.patch(`/admin/users/${encodeURIComponent(id)}/status`, payload).then(res => res.data)
+    createStaff: (payload) => api.post('/admin/users', payload).then(res => res.data),
+    updateInfo: (id, payload) => api.patch(`/admin/users/${encodeURIComponent(id)}`, payload).then(res => res.data),
+    updateRole: (id, payload) => api.patch(`/admin/users/${encodeURIComponent(id)}/role`, payload).then(res => res.data),
+    updateStatus: (id, payload) => api.patch(`/admin/users/${encodeURIComponent(id)}/status`, payload).then(res => res.data),
+    resetPassword: (id, payload) => api.post(`/admin/users/${encodeURIComponent(id)}/reset-password`, payload).then(res => res.data)
 };
 
 export const categoryService = {

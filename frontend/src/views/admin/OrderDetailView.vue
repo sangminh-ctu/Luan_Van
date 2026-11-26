@@ -21,7 +21,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div>
         <router-link :to="backLink" class="text-decoration-none text-secondary small fw-semibold">
-          <i class="bi bi-arrow-left me-1"></i>{{ backLink.name === 'admin-user-detail' ? 'Quay lại chi tiết người dùng' : 'Quay lại danh sách đơn hàng' }}
+          <i class="bi bi-arrow-left me-1"></i>{{ backLink.name === 'admin-customer-detail' ? 'Quay lại chi tiết khách hàng' : 'Quay lại danh sách đơn hàng' }}
         </router-link>
         <div class="d-flex align-items-center gap-3 mt-1">
           <h4 class="fw-bold text-dark mb-0">
@@ -203,7 +203,7 @@
               <div v-if="order.payment_review_required" class="alert alert-danger">Cần đối soát giao dịch với VNPAY. Không giao hàng hoặc đánh dấu đã hoàn tiền khi chưa kiểm tra thực tế.</div>
               <div v-else-if="order.payment_status !== 'paid'" class="alert alert-warning">Đơn chưa thanh toán thành công, chưa thể xác nhận hoặc giao hàng.</div>
               <p v-if="paymentMessage" class="text-danger" role="alert">{{ paymentMessage }}</p>
-              <button v-if="order.payment && !order.payment_review_required && order.payment_status !== 'paid'" class="btn btn-sm btn-outline-primary" :disabled="checkingPayment" @click="checkPayment">{{ checkingPayment ? 'Đang kiểm tra…' : 'Đối soát với VNPAY' }}</button>
+              <button v-if="canManageOrders && order.payment && !order.payment_review_required && order.payment_status !== 'paid'" class="btn btn-sm btn-outline-primary" :disabled="checkingPayment" @click="checkPayment">{{ checkingPayment ? 'Đang kiểm tra…' : 'Đối soát với VNPAY' }}</button>
               <div v-for="payment in order.payments" :key="payment.payment_id" class="mt-2 border rounded p-2 text-break">
                 <div>Mã giao dịch: {{ payment.reference }}</div>
                 <div v-if="payment.provider_transaction_no">Mã VNPAY: {{ payment.provider_transaction_no }}</div>
@@ -212,8 +212,13 @@
             </div>
             <hr>
 
+            <!-- Chế độ chỉ xem dành cho Nhân viên kho (Soạn hàng) -->
+            <div v-if="!canManageOrders" class="alert alert-info py-2 px-3 small mb-0">
+              <i class="bi bi-box-seam me-1"></i>Chế độ xem đơn hàng để kiểm tra sản phẩm và soạn hàng.
+            </div>
+
             <!-- Bước 1: Chờ xác nhận -> Xác nhận đơn hoặc Hủy đơn -->
-            <div v-if="order.order_status === 'processing'" class="d-grid gap-2">
+            <div v-else-if="order.order_status === 'processing'" class="d-grid gap-2">
               <button
                 type="button"
                 class="btn btn-primary fw-semibold py-2"
@@ -334,7 +339,7 @@
                 v-model.trim="shipmentForm.carrier_name"
                 type="text"
                 class="form-control form-control-sm"
-                :disabled="order.order_status === 'cancelled' || order.order_status === 'delivered'"
+                :disabled="!canManageOrders || order.order_status === 'cancelled' || order.order_status === 'delivered'"
                 placeholder="VD: Giao Hàng Nhanh, Viettel Post..."
               >
             </div>
@@ -344,12 +349,12 @@
                 v-model.trim="shipmentForm.tracking_code"
                 type="text"
                 class="form-control form-control-sm"
-                :disabled="order.order_status === 'cancelled' || order.order_status === 'delivered'"
+                :disabled="!canManageOrders || order.order_status === 'cancelled' || order.order_status === 'delivered'"
                 placeholder="Nhập mã tra cứu vận đơn"
               >
             </div>
             <button
-              v-if="order.order_status !== 'cancelled' && order.order_status !== 'delivered'"
+              v-if="canManageOrders && order.order_status !== 'cancelled' && order.order_status !== 'delivered'"
               type="button"
               class="btn btn-outline-secondary btn-sm w-100 fw-semibold"
               :disabled="isUpdating"
@@ -414,12 +419,15 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { adminOrderService, orderService } from '@/services/orderService';
 import { getBookCoverUrl } from '@/utils/imageHelper';
+import { useAuthStore } from '@/stores/authStore';
 
 const route = useRoute();
+const authStore = useAuthStore();
+const canManageOrders = computed(() => authStore.hasPermission('orders.manage'));
 const backLink = computed(() => {
   const { fromUser, ...query } = route.query;
   return typeof fromUser === 'string' && /^\d+$/.test(fromUser)
-    ? { name: 'admin-user-detail', params: { id: fromUser }, query }
+    ? { name: 'admin-customer-detail', params: { id: fromUser }, query }
     : { name: 'admin-orders' };
 });
 const order = ref(null);

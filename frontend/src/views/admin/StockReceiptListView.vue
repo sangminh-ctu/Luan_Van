@@ -10,7 +10,7 @@
         <router-link to="/admin/inventory" class="btn btn-outline-secondary shadow-sm">
           <i class="bi bi-boxes me-1"></i> Báo cáo tồn kho
         </router-link>
-        <router-link to="/admin/stock-receipts/create" class="btn btn-primary shadow-sm">
+        <router-link v-if="canCreateReceipt" to="/admin/stock-receipts/create" class="btn btn-primary shadow-sm">
           <i class="bi bi-plus-circle me-1"></i> Lập phiếu nhập mới
         </router-link>
       </div>
@@ -111,7 +111,10 @@
 
               <!-- Ngày tạo -->
               <td>
-                <span class="small text-secondary">{{ formatDate(receipt.created_date) }}</span>
+                <div class="small text-secondary">{{ formatDate(receipt.created_date) }}</div>
+                <small v-if="receipt.creator?.full_name" class="text-muted" style="font-size: 11px;">
+                  Lập bởi: {{ receipt.creator.full_name }}
+                </small>
               </td>
 
               <!-- Trạng thái -->
@@ -134,9 +137,9 @@
                   <i class="bi bi-eye"></i>
                 </button>
 
-                <!-- Nút Duyệt chỉ hiện khi Pending -->
+                <!-- Nút Duyệt chỉ hiện khi Pending & có quyền duyệt -->
                 <button 
-                  v-if="receipt.status === 'pending'"
+                  v-if="receipt.status === 'pending' && canApproveReceipt"
                   class="btn btn-sm btn-outline-success me-1" 
                   @click="openCompleteModal(receipt)"
                   title="Duyệt hoàn tất phiếu"
@@ -144,9 +147,9 @@
                   <i class="bi bi-check-lg"></i>
                 </button>
 
-                <!-- Nút Hủy chỉ hiện khi Pending -->
+                <!-- Nút Hủy chỉ hiện khi Pending & có quyền hủy phiếu này -->
                 <button 
-                  v-if="receipt.status === 'pending'"
+                  v-if="receipt.status === 'pending' && canCancelReceipt(receipt)"
                   class="btn btn-sm btn-outline-danger" 
                   @click="openCancelModal(receipt)"
                   title="Hủy phiếu"
@@ -290,7 +293,7 @@
             <div class="d-flex justify-content-end gap-2 mt-4">
               <button type="button" class="btn btn-light" @click="showDetailModal = false">Đóng</button>
               <button 
-                v-if="selectedReceipt?.status === 'pending'" 
+                v-if="selectedReceipt?.status === 'pending' && canApproveReceipt" 
                 type="button" 
                 class="btn btn-success" 
                 @click="openCompleteModal(selectedReceipt)"
@@ -375,11 +378,20 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { inventoryService, supplierService } from '@/services/adminService'
+import { useAuthStore } from '@/stores/authStore'
 
 const route = useRoute()
+const authStore = useAuthStore()
+const canCreateReceipt = computed(() => authStore.hasPermission('stock_receipts.create'))
+const canApproveReceipt = computed(() => authStore.hasPermission('stock_receipts.approve'))
+function canCancelReceipt(receipt) {
+  if (canApproveReceipt.value) return true
+  return authStore.hasPermission('stock_receipts.cancel') &&
+    Number(receipt?.created_by) === Number(authStore.user?.user_id)
+}
 const receipts = ref([])
 const suppliersList = ref([])
 const isLoading = ref(false)

@@ -11,7 +11,7 @@
         <div class="toast show align-items-center text-white border-0 shadow-lg rounded-3" :class="toastSuccess ? 'bg-success' : 'bg-danger'" role="status" aria-live="polite">
           <div class="d-flex">
             <div class="toast-body fw-bold">
-              <i class="bi bi-check-circle-fill me-2"></i> {{ toastMsg }}
+              <i class="bi me-2" :class="toastSuccess ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i> {{ toastMsg }}
             </div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto" @click="toastMsg = ''"></button>
           </div>
@@ -82,9 +82,10 @@
 
       <HomeBookShelf title="Xu Hướng Mua Sắm" icon="bi-graph-up-arrow"
         description="Khám phá những cuốn sách đang có giá ưu đãi."
-        :query="discountQuery" empty-message="Hiện chưa có sách đang giảm giá." />
+        :query="discountQuery" empty-message="Hiện chưa có sách đang giảm giá."
+        @add-to-cart="handleAddToCart" />
 
-      <HomeSpotlightSection />
+      <HomeSpotlightSection @add-to-cart="handleAddToCart" />
 
       <!-- 5. KHỐI BEST SELLERS / BẢNG XẾP HẠNG (Hình 3 - Tinh chỉnh bằng Bootstrap) -->
       <div class="bg-white rounded-4 shadow-sm p-4 mb-5">
@@ -262,10 +263,12 @@
 
       <HomeBookShelf title="Sách Mới Về" icon="bi-stars"
         description="Những cuốn sách mới phát hành được tuyển chọn."
-        :query="newestQuery" empty-message="Chưa có sách mới nào được gắn nhãn." />
+        :query="newestQuery" empty-message="Chưa có sách mới nào được gắn nhãn."
+        @add-to-cart="handleAddToCart" />
       <HomeBookShelf title="Sách Độc Quyền Chỉ Bán Tại BookStore" icon="bi-patch-check-fill"
         description="Những tựa sách phát hành độc quyền chỉ có tại hệ thống BookStore."
-        :query="exclusiveQuery" empty-message="Hiện chưa có sách độc quyền." />
+        :query="exclusiveQuery" empty-message="Hiện chưa có sách độc quyền."
+        @add-to-cart="handleAddToCart" />
       <HomeBookShelf
         title="Ấn bản giới hạn"
         badge-text="PHIÊN BẢN SƯU TẦM"
@@ -278,7 +281,8 @@
       />
       <HomeBookShelf v-if="collectionCategory" title="Văn Học Cho Cuối Tuần" icon="bi-bookmark-heart"
         description="Dành một khoảng lặng cho những câu chuyện và trang sách."
-        :query="collectionQuery" empty-message="Bộ sưu tập văn học đang được cập nhật." />
+        :query="collectionQuery" empty-message="Bộ sưu tập văn học đang được cập nhật."
+        @add-to-cart="handleAddToCart" />
       <section class="bg-white rounded-4 shadow-sm p-4 mb-4" aria-label="Tiện ích mua sách">
         <div class="row g-4">
           <div class="col-md-4 d-flex gap-3"><i class="bi bi-search text-danger fs-3" aria-hidden="true"></i><div><h6 class="fw-bold">Dễ dàng tìm sách</h6><p class="small text-secondary mb-0">Khám phá sách theo danh mục, tác giả và mức giá phù hợp.</p></div></div>
@@ -379,6 +383,7 @@ const handleAddToCart = async (book) => {
   isAddingCart.value = true;
   try {
     const res = await cartStore.addToCart(book.book_id, 1);
+    if (res?.requireLogin) return;
     toastSuccess.value = res.success;
     toastMsg.value = res.success ? 'Đã thêm "' + book.title + '" vào giỏ hàng!' : (res.message || 'Không thể thêm sách vào giỏ hàng.');
   } catch {

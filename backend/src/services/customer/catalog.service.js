@@ -408,11 +408,22 @@ class CatalogService {
             order
         });
 
-        // Bổ sung final_price, total_sold và cờ is_new (theo tag "Sách mới" do admin chọn) cho từng cuốn sách
+        const bookIds = rows.map(b => Number(b.book_id)).filter(Boolean);
+        let ratingMap = new Map();
+        try {
+            ratingMap = await this.getRatingSummaries(bookIds);
+        } catch {
+            ratingMap = new Map();
+        }
+
+        // Bổ sung final_price, total_sold, đánh giá và cờ is_new (theo tag "Sách mới" do admin chọn) cho từng cuốn sách
         const books = rows.map(b => {
             const json = b.toJSON();
             Object.assign(json, pricing.decorate(json));
             json.total_sold = Number(json.total_sold) || 0;
+            const rating = ratingMap.get(Number(json.book_id)) || { average: 0, total: 0 };
+            json.rating_average = Number(rating.average) || 0;
+            json.review_count = Number(rating.total) || 0;
             sortTags(json);
             json.is_new = Array.isArray(json.tags) && json.tags.some(t => t.tag_name.toLowerCase() === 'sách mới');
             return json;

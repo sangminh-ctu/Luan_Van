@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { verifyToken } = require('./middlewares/auth.middleware');
-const { requireAdmin } = require('./middlewares/role.middleware');
+const { requirePermission } = require('./middlewares/role.middleware');
 
 const app = express();
 
@@ -40,22 +40,22 @@ app.use('/api/membership', require('./routes/customer/membership.routes'));
 
 app.use('/api/flash-sales', require('./routes/customer/flash-sale.routes'));
 
-// Admin Routes
-app.use('/api/admin/chat-knowledge', verifyToken, requireAdmin, require('./services/customer/chat/knowledge').router);
-app.use('/api/admin/site-config', verifyToken, requireAdmin, require('./routes/admin/site-config.routes'));
-app.use('/api/admin/flash-sales', verifyToken, requireAdmin, require('./routes/admin/flash-sale.routes'));
-app.use('/api/admin/vouchers', verifyToken, requireAdmin, require('./routes/admin/voucher.routes'));
-app.use('/api/admin/membership-tiers', verifyToken, requireAdmin, require('./routes/admin/membership.routes'));
-app.use('/api/admin/categories', verifyToken, requireAdmin, require('./routes/admin/category.routes'));
-app.use('/api/admin/authors', verifyToken, requireAdmin, require('./routes/admin/author.routes'));
-app.use('/api/admin/publishers', verifyToken, requireAdmin, require('./routes/admin/publisher.routes'));
-app.use('/api/admin/suppliers', verifyToken, requireAdmin, require('./routes/admin/supplier.routes'));
-app.use('/api/admin/books', verifyToken, requireAdmin, require('./routes/admin/book.routes'));
-app.use('/api/admin/reviews', verifyToken, requireAdmin, require('./routes/admin/review.routes'));
-app.use('/api/admin/tags', verifyToken, requireAdmin, require('./routes/admin/tag.routes'));
-app.use('/api/admin/orders', verifyToken, requireAdmin, require('./routes/admin/order.routes'));
-app.use('/api/admin/users', verifyToken, requireAdmin, require('./routes/admin/user.routes'));
-app.use('/api/admin', verifyToken, requireAdmin, require('./routes/admin/inventory.routes'));
+// Admin Routes (Phân quyền theo ma trận RBAC)
+app.use('/api/admin/chat-knowledge', verifyToken, requirePermission('system.config'), require('./services/customer/chat/knowledge').router);
+app.use('/api/admin/site-config', verifyToken, requirePermission('system.config'), require('./routes/admin/site-config.routes'));
+app.use('/api/admin/flash-sales', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/flash-sale.routes'));
+app.use('/api/admin/vouchers', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/voucher.routes'));
+app.use('/api/admin/membership-tiers', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/membership.routes'));
+app.use('/api/admin/categories', verifyToken, requirePermission('books.view'), require('./routes/admin/category.routes'));
+app.use('/api/admin/authors', verifyToken, requirePermission('books.view'), require('./routes/admin/author.routes'));
+app.use('/api/admin/publishers', verifyToken, requirePermission('books.view'), require('./routes/admin/publisher.routes'));
+app.use('/api/admin/suppliers', verifyToken, requirePermission('inventory.view'), require('./routes/admin/supplier.routes'));
+app.use('/api/admin/books', verifyToken, requirePermission('books.view'), require('./routes/admin/book.routes'));
+app.use('/api/admin/reviews', verifyToken, requirePermission('reviews.manage'), require('./routes/admin/review.routes'));
+app.use('/api/admin/tags', verifyToken, requirePermission('books.view'), require('./routes/admin/tag.routes'));
+app.use('/api/admin/orders', verifyToken, requirePermission('orders.view'), require('./routes/admin/order.routes'));
+app.use('/api/admin/users', verifyToken, requirePermission('users.view_customers', 'users.manage'), require('./routes/admin/user.routes'));
+app.use('/api/admin', verifyToken, requirePermission('inventory.view'), require('./routes/admin/inventory.routes'));
 
 // Global Error Handler
 app.use((err, req, res, next) => {

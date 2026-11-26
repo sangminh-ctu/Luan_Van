@@ -73,7 +73,7 @@ async function attachRatings(books) {
     }
 }
 
-async function findBooksByTitle(targetTitle, { inStockOnly = false, allEditions = false } = {}) {
+async function findBooksByTitle(targetTitle, { inStockOnly = false, allEditions = false, exactOnly = false } = {}) {
     const cleanTarget = cleanExtractedTitle(targetTitle) || shortText(targetTitle, 150);
     const targetNorm = normalize(cleanTarget);
     const targetTone = normalizeTone(cleanTarget);
@@ -137,7 +137,10 @@ async function findBooksByTitle(targetTitle, { inStockOnly = false, allEditions 
     }
 
     if (allEditions) return tier2Tone.length ? tier2Tone : tier2Norm;
-    for (const tier of [tier1Tone, tier1Norm, tier2Tone, tier2Norm, tier3Phrase, tier4Words]) {
+    const tiers = exactOnly
+        ? [tier1Tone, tier1Norm, tier2Tone, tier2Norm]
+        : [tier1Tone, tier1Norm, tier2Tone, tier2Norm, tier3Phrase, tier4Words];
+    for (const tier of tiers) {
         if (tier.length) return tier;
     }
     return [];
@@ -276,7 +279,9 @@ async function finalizeSingleBook(book, { intent, detailAspect, aspects, message
         };
         const reply = intent === 'book_price' && aspects.length === 2 && aspects.includes('discount') && book.originalPrice !== null
             ? formatPriceReply(book)
-            : [`“${book.title}”`, ...aspects.map(aspect => facts[aspect] ?? formatDetailReply(book, aspect))].join(' ');
+            : aspects.length === 1 && !facts[aspects[0]]
+                ? formatDetailReply(book, aspects[0])
+                : [`“${book.title}”`, ...aspects.map(aspect => facts[aspect] ?? formatDetailReply(book, aspect))].join(' ');
         return { ...respond(reply, 'template', intent, [card], nextContext), aspect: aspects[0], aspects };
     }
 
@@ -498,7 +503,8 @@ async function recommendFromCatalog({
     const statedCategory = plan.genreCategoryId ?? findMention(categories, 'category_id', 'category_name', question);
     const categoryId = statedCategory
         ?? categories.find(item => normalize(item.category_name) === normalize(plan.category))?.category_id;
-    const authorId = findMention(authors, 'author_id', 'author_name', question)
+    const statedAuthor = findMention(authors, 'author_id', 'author_name', question);
+    const authorId = statedAuthor
         ?? authors.find(item => normalize(item.author_name) === normalize(plan.author))?.author_id;
     const discount = question.match(/\bgiam(?: gia)?(?: tu| it nhat| toi thieu)? (\d{1,3})\b/);
     const minDiscount = discount && /%|phần\s+trăm/iu.test(message) ? Number(discount[1]) : undefined;
@@ -566,39 +572,68 @@ async function recommendFromCatalog({
     if ((strictLimit !== undefined && context.maxPrice === strictLimit)
         || (cheaper && validPrice(previous.referencePrice) && context.maxPrice === previous.referencePrice - 1)) context.strictBudget = true;
 
+    const noExplicitFilters = !statedCategory && !statedAuthor && budget.maxPrice === undefined && !budget.unclear
+        && !explicitDiscount && !plan.discountStatus && !broadTopic && !cheaper && !switching
+        && !clearPrice && !genericReply && !plan.keepSubject && !plan.priceUpdate && !budgetBrowse;
+    const messageTitle = noExplicitFilters ? cleanExtractedTitle(message) : '';
+    let directTitle = '';
+    let titleMatches = [];
     if (context.title && !context.categoryId && !context.authorId && !context.onSale && !regularPriceOnly && context.maxPrice === undefined) {
-        const titleMatches = await findBooksByTitle(context.title, { inStockOnly: true });
-        if (titleMatches.length === 1) {
-            const [book] = titleMatches;
+        directTitle = context.title;
+        titleMatches = await findBooksByTitle(context.title, { inStockOnly: true });
+    } else if (noExplicitFilters && explicitTitle) {
+        directTitle = explicitTitle;
+        titleMatches = await findBooksByTitle(explicitTitle, { inStockOnly: false });
+    }
+    if (!titleMatches.length && noExplicitFilters && messageTitle) {
+        directTitle = messageTitle;
+        titleMatches = await findBooksByTitle(messageTitle, { inStockOnly: false, exactOnly: true });
+    }
+    if (titleMatches.length) {
+        const inStockMatches = titleMatches.filter(book => book.stock === null || book.stock > 0);
+        const resolved = inStockMatches.length ? inStockMatches : titleMatches;
+        const cleanContext = {
+            title: directTitle,
+            preferences: [],
+            keywords: [],
+        };
+        if (resolved.length === 1) {
+            const [book] = resolved;
             await attachRatings([book]);
-            context.selectedBookId = book.id;
-            context.lastBookIds = [book.id];
-            context.referencePrice = book.price;
-            context.keywords = [];
+            cleanContext.title = book.title;
+            cleanContext.selectedBookId = book.id;
+            cleanContext.lastBookIds = [book.id];
+            cleanContext.referencePrice = book.price;
+            if (book.stock === 0) {
+                return respond(
+                    formatStockReply(book),
+                    'template',
+                    'book_stock',
+                    [{ ...book, reason: fallbackReason(book, cleanContext) }],
+                    cleanContext,
+                );
+            }
             return respond(
                 `Mình tìm thấy cuốn “${book.title}” đang còn hàng tại cửa hàng với giá ${formatPrice(book.price)}:`,
                 'template',
                 intent,
-                [{ ...book, reason: fallbackReason(book, context) }],
-                context,
+                [{ ...book, reason: fallbackReason(book, cleanContext) }],
+                cleanContext,
             );
         }
-        if (titleMatches.length > 1) {
-            const editions = titleMatches.slice(0, MAX_BOOKS);
-            await attachRatings(editions);
-            context.candidateBookIds = editions.map(book => book.id);
-            context.lastBookIds = editions.map(book => book.id);
-            context.referencePrice = Math.min(...editions.map(book => book.price));
-            context.keywords = [];
-            const names = editions.map(book => `“${book.title}” (${formatPrice(book.price)})`).join(', ');
-            return respond(
-                `Hiện cửa hàng có ${editions.length} phiên bản cho “${context.title}”: ${names}. Bạn muốn chọn phiên bản nào?`,
-                'template',
-                intent,
-                editions.map(book => ({ ...book, reason: fallbackReason(book, context) })),
-                context,
-            );
-        }
+        const editions = resolved.slice(0, MAX_BOOKS);
+        await attachRatings(editions);
+        cleanContext.candidateBookIds = editions.map(book => book.id);
+        cleanContext.lastBookIds = editions.map(book => book.id);
+        cleanContext.referencePrice = Math.min(...editions.map(book => book.price));
+        const names = editions.map(book => `“${book.title}” (${formatPrice(book.price)})`).join(', ');
+        return respond(
+            `Hiện cửa hàng có ${editions.length} phiên bản cho “${directTitle}”: ${names}. Bạn muốn chọn phiên bản nào?`,
+            'template',
+            intent,
+            editions.map(book => ({ ...book, reason: fallbackReason(book, cleanContext) })),
+            cleanContext,
+        );
     }
 
     const inferredKeywords = extractKeywords(shortList(ai?.keywords, 80, 8).join(' '))
@@ -637,7 +672,15 @@ async function recommendFromCatalog({
         deadline,
         requireTopic: requiredKeywords.length > 0,
     };
-    const ranked = await searchBooks(search);
+    let ranked = await searchBooks(search);
+    if (!ranked.length && inferredKeywords.length && localKeywords.length
+        && localKeywords.join(' ') !== search.keywords.join(' ')) {
+        ranked = await searchBooks({
+            ...search,
+            keywords: localKeywords,
+            requireTopic: !context.categoryId && !context.authorId,
+        });
+    }
 
     if (!ranked.length) {
         if (followUp && validPrice(previous.referencePrice)) context.referencePrice = previous.referencePrice;

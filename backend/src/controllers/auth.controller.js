@@ -3,8 +3,27 @@ const { issueToken } = require('../services/auth-token');
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 const User = require('../models/user.model');
+const StaffProfile = require('../models/StaffProfile');
+const { isInternalRole, getPermissionsForRole } = require('../config/permissions');
 const membershipService = require('../services/membership.service');
 const voucherService = require('../services/voucher.service');
+
+async function buildAuthUserPayload(user) {
+    const staffProfile = isInternalRole(user.role)
+        ? await StaffProfile.findByPk(user.user_id, { attributes: ['staff_code', 'department'] })
+        : null;
+    return {
+        user_id: user.user_id,
+        full_name: user.full_name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        staff_code: staffProfile?.staff_code || null,
+        department: staffProfile?.department || null,
+        permissions: getPermissionsForRole(user.role),
+        reward_points_balance: user.reward_points_balance
+    };
+}
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^(0|\+84)\d{9}$/;
@@ -86,15 +105,7 @@ exports.login = async (req, res) => {
         }
 
         const token = issueToken(user);
-
-        const userResponse = {
-            user_id: user.user_id,
-            full_name: user.full_name,
-            email: user.email,
-            phone: user.phone,
-            role: user.role,
-            reward_points_balance: user.reward_points_balance
-        };
+        const userResponse = await buildAuthUserPayload(user);
 
         return res.status(200).json({ token, user: userResponse });
     } catch (error) {
@@ -126,24 +137,16 @@ exports.adminLogin = async (req, res) => {
             return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
         }
 
-        if (user.role !== 'admin') {
-            return res.status(403).json({ message: "Tài khoản này không có quyền quản trị" });
+        if (!isInternalRole(user.role)) {
+            return res.status(403).json({ message: "Tài khoản này không có quyền truy cập trang quản trị" });
         }
 
         if (user.status === 'locked') {
-            return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ cửa hàng." });
+            return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên." });
         }
 
         const token = issueToken(user);
-
-        const userResponse = {
-            user_id: user.user_id,
-            full_name: user.full_name,
-            email: user.email,
-            phone: user.phone,
-            role: user.role,
-            reward_points_balance: user.reward_points_balance
-        };
+        const userResponse = await buildAuthUserPayload(user);
 
         return res.status(200).json({ token, user: userResponse });
     } catch (error) {
@@ -163,6 +166,8 @@ exports.me = async (req, res) => {
             return res.status(401).json({ message: "Không tìm thấy thông tin người dùng" });
         }
 
+        const userPayload = await buildAuthUserPayload(user);
+
         // Thống kê đơn hàng trong năm hiện tại và danh sách voucher khả dụng
         const [orderStats] = await sequelize.query(
             `SELECT
@@ -178,7 +183,7 @@ exports.me = async (req, res) => {
         const tiers = await membershipService.list();
 
         return res.status(200).json({
-            user,
+            user: { ...user.toJSON(), ...userPayload },
             stats: {
                 year: Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())),
                 order_count: Number(orderStats?.order_count || 0),

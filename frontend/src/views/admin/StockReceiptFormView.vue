@@ -206,8 +206,9 @@
 
               <!-- Các nút bấm Lưu -->
               <div class="d-grid gap-2">
-                <!-- Nút Lưu & Hoàn tất ngay (Gói 1 transaction) -->
+                <!-- Nút Lưu & Hoàn tất ngay (Chỉ Admin / Quản lý có quyền duyệt phiếu) -->
                 <button 
+                  v-if="canApproveReceipt"
                   type="button" 
                   class="btn btn-success py-2 fw-bold shadow-sm"
                   :disabled="isSaving"
@@ -220,12 +221,13 @@
                 <!-- Nút Lưu tạm chờ duyệt -->
                 <button 
                   type="button" 
-                  class="btn btn-outline-primary py-2 fw-bold"
+                  class="btn py-2 fw-bold"
+                  :class="canApproveReceipt ? 'btn-outline-primary' : 'btn-primary shadow-sm'"
                   :disabled="isSaving"
                   @click="handleSubmit(false)"
                 >
                   <span v-if="isSaving && !isAutoComplete" class="spinner-border spinner-border-sm me-2"></span>
-                  <i class="bi bi-save me-1"></i> Lưu tạm (Chờ duyệt)
+                  <i class="bi bi-save me-1"></i> {{ canApproveReceipt ? 'Lưu tạm (Chờ duyệt)' : 'Gửi phiếu chờ duyệt' }}
                 </button>
 
                 <router-link to="/admin/stock-receipts" class="btn btn-light py-2 text-secondary">
@@ -317,9 +319,12 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { inventoryService, bookService, supplierService } from '@/services/adminService'
+import { useAuthStore } from '@/stores/authStore'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canApproveReceipt = computed(() => authStore.hasPermission('stock_receipts.approve'))
 
 const isSaving = ref(false)
 const isAutoComplete = ref(false)

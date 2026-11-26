@@ -33,7 +33,7 @@ exports.getReceiptById = async (req, res) => {
     }
 };
 
-// 4. Lập Phiếu mới (Hỗ trợ auto_complete = true)
+// 4. Lập Phiếu mới (Hỗ trợ auto_complete = true chỉ khi có quyền duyệt phiếu)
 exports.createReceipt = async (req, res) => {
     try {
         const { type, supplier_id, supplier_name, note, details, auto_complete } = req.body;
@@ -44,7 +44,7 @@ exports.createReceipt = async (req, res) => {
             note,
             details,
             auto_complete: auto_complete === true || auto_complete === 'true'
-        });
+        }, req.user);
         res.status(201).json(newReceipt);
     } catch (error) {
         if (error.status) return res.status(error.status).json({ message: error.message });
@@ -61,7 +61,7 @@ exports.createReceipt = async (req, res) => {
 // 5. Duyệt hoàn tất Phiếu (Chống click đúp, chống race-condition & deadlock)
 exports.completeReceipt = async (req, res) => {
     try {
-        const completedReceipt = await inventoryService.completeReceipt(req.params.id);
+        const completedReceipt = await inventoryService.completeReceipt(req.params.id, req.user);
         res.json({
             message: `Duyệt hoàn tất phiếu ${completedReceipt.receipt_code} thành công. Tồn kho đã được cập nhật.`,
             receipt: completedReceipt
@@ -79,7 +79,7 @@ exports.completeReceipt = async (req, res) => {
 exports.cancelReceipt = async (req, res) => {
     try {
         const { reason } = req.body;
-        const cancelledReceipt = await inventoryService.cancelReceipt(req.params.id, reason);
+        const cancelledReceipt = await inventoryService.cancelReceipt(req.params.id, reason, req.user);
         res.json({
             message: `Đã hủy phiếu ${cancelledReceipt.receipt_code} thành công`,
             receipt: cancelledReceipt

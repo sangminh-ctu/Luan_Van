@@ -57,41 +57,46 @@ const router = createRouter({
       ]
     },
 
-    // --- CÁC TRANG CỦA ADMIN ---
+    // --- CÁC TRANG QUẢN TRỊ NỘI BỘ (RBAC) ---
     {
       path: '/admin',
       component: AdminLayout,
-      meta: { requiresAuth: true, requiresAdmin: true },
+      meta: { requiresAuth: true, requiresInternal: true },
       children: [
-        { path: '', name: 'admin-dashboard', component: DashboardView },
-        { path: 'site-config', name: 'admin-site-config', component: () => import('@/views/admin/SiteConfigView.vue') },
-        { path: 'category-config', name: 'admin-category-config', component: () => import('@/views/admin/CategoryHomeConfigView.vue') },
-        { path: 'chat-knowledge', name: 'admin-chat-knowledge', component: () => import('@/views/admin/ChatKnowledgeView.vue') },
-        { path: 'books', name: 'admin-books', component: BookListView },
-        { path: 'books/reviews', name: 'admin-book-reviews', component: () => import('@/views/admin/BookReviewsView.vue') },
-        { path: 'books/create', name: 'admin-books-create', component: BookFormView },
-        { path: 'books/:id/edit', name: 'admin-books-edit', component: BookFormView },
-        { path: 'categories', name: 'admin-categories', component: CategoryView },
-        { path: 'authors', name: 'admin-authors', component: AuthorView },
-        { path: 'publishers', name: 'admin-publishers', component: PublisherView },
-        { path: 'inventory', name: 'admin-inventory', component: InventoryView },
-        { path: 'suppliers', name: 'admin-suppliers', component: SupplierView },
-        { path: 'stock-receipts', name: 'admin-stock-receipts', component: StockReceiptListView },
-        { path: 'stock-receipts/create', name: 'admin-stock-receipts-create', component: StockReceiptFormView },
-        { path: 'orders', name: 'admin-orders', component: OrderListView },
-        { path: 'orders/:id', name: 'admin-order-detail', component: OrderDetailView },
-        { path: 'shipments', name: 'admin-shipments', component: OrderListView },
+        { path: '', name: 'admin-dashboard', component: DashboardView, meta: { permission: 'dashboard.view' } },
+        { path: 'site-config', name: 'admin-site-config', component: () => import('@/views/admin/SiteConfigView.vue'), meta: { permission: 'system.config' } },
+        { path: 'category-config', name: 'admin-category-config', component: () => import('@/views/admin/CategoryHomeConfigView.vue'), meta: { permission: 'system.config' } },
+        { path: 'chat-knowledge', name: 'admin-chat-knowledge', component: () => import('@/views/admin/ChatKnowledgeView.vue'), meta: { permission: 'system.config' } },
+        { path: 'books', name: 'admin-books', component: BookListView, meta: { permission: 'books.view' } },
+        { path: 'books/reviews', name: 'admin-book-reviews', component: () => import('@/views/admin/BookReviewsView.vue'), meta: { permission: 'reviews.manage' } },
+        { path: 'books/create', name: 'admin-books-create', component: BookFormView, meta: { permission: 'books.manage' } },
+        { path: 'books/:id/edit', name: 'admin-books-edit', component: BookFormView, meta: { permission: 'books.manage' } },
+        { path: 'categories', name: 'admin-categories', component: CategoryView, meta: { permission: 'books.manage' } },
+        { path: 'authors', name: 'admin-authors', component: AuthorView, meta: { permission: 'books.manage' } },
+        { path: 'publishers', name: 'admin-publishers', component: PublisherView, meta: { permission: 'books.manage' } },
+        { path: 'inventory', name: 'admin-inventory', component: InventoryView, meta: { permission: 'inventory.view' } },
+        { path: 'suppliers', name: 'admin-suppliers', component: SupplierView, meta: { permission: 'suppliers.manage' } },
+        { path: 'stock-receipts', name: 'admin-stock-receipts', component: StockReceiptListView, meta: { permission: 'inventory.view' } },
+        { path: 'stock-receipts/create', name: 'admin-stock-receipts-create', component: StockReceiptFormView, meta: { permission: 'stock_receipts.create' } },
+        { path: 'orders', name: 'admin-orders', component: OrderListView, meta: { permission: 'orders.view' } },
+        { path: 'orders/:id', name: 'admin-order-detail', component: OrderDetailView, meta: { permission: 'orders.view' } },
+        { path: 'shipments', name: 'admin-shipments', component: OrderListView, meta: { permission: 'orders.view' } },
         {
           path: 'users',
           component: () => import('@/views/admin/UserView.vue'),
+          meta: { permission: ['users.view_customers', 'users.manage'] },
           children: [
-            { path: '', name: 'admin-users', component: () => import('@/views/admin/UserListView.vue') },
-            { path: ':id', name: 'admin-user-detail', component: () => import('@/views/admin/UserDetailView.vue') },
+            { path: '', name: 'admin-users', redirect: { name: 'admin-customers' } },
+            { path: 'customers', name: 'admin-customers', component: () => import('@/views/admin/CustomerAccountListView.vue') },
+            { path: 'customers/:id', name: 'admin-customer-detail', component: () => import('@/views/admin/CustomerAccountDetailView.vue') },
+            { path: 'staff', name: 'admin-staff', component: () => import('@/views/admin/StaffAccountListView.vue'), meta: { permission: 'users.manage' } },
+            { path: 'staff/:id', name: 'admin-staff-detail', component: () => import('@/views/admin/StaffAccountDetailView.vue'), meta: { permission: 'users.manage' } },
+            { path: ':id', name: 'admin-user-detail', redirect: to => ({ name: 'admin-customer-detail', params: { id: to.params.id }, query: to.query }) },
           ],
         },
-        { path: 'flash-sales', name: 'admin-flash-sales', component: AdminFlashSaleView },
-        { path: 'vouchers', name: 'admin-vouchers', component: () => import('@/views/admin/VoucherView.vue') },
-        { path: 'membership-tiers', name: 'admin-membership-tiers', component: () => import('@/views/admin/MembershipView.vue') },
+        { path: 'flash-sales', name: 'admin-flash-sales', component: AdminFlashSaleView, meta: { permission: 'promotions.manage' } },
+        { path: 'vouchers', name: 'admin-vouchers', component: () => import('@/views/admin/VoucherView.vue'), meta: { permission: 'promotions.manage' } },
+        { path: 'membership-tiers', name: 'admin-membership-tiers', component: () => import('@/views/admin/MembershipView.vue'), meta: { permission: 'promotions.manage' } },
       ]
     }
   ]
@@ -103,20 +108,31 @@ router.beforeEach((to, from, next) => {
 
   // Kiểm tra route cần đăng nhập
   if (to.meta.requiresAuth && !authStore.isLoggedIn) {
-    if (to.meta.requiresAdmin) {
+    if (to.meta.requiresInternal) {
       return next({ name: 'admin-login' })
     }
     return next({ name: 'login', query: { redirect: to.fullPath } })
   }
 
-  // Kiểm tra route cần quyền admin
-  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+  // Kiểm tra route cần tài khoản nội bộ
+  if (to.meta.requiresInternal && !authStore.isInternal) {
     return next({ name: 'admin-login' })
+  }
+
+  // Kiểm tra quyền chi tiết trên từng route con
+  const requiredPerm = to.matched.map(r => r.meta?.permission).filter(Boolean).pop()
+  if (requiredPerm) {
+    const allowed = Array.isArray(requiredPerm)
+      ? authStore.hasAnyPermission(...requiredPerm)
+      : authStore.hasPermission(requiredPerm)
+    if (!allowed) {
+      return next({ name: 'admin-dashboard' })
+    }
   }
 
   // Nếu đã đăng nhập mà cố vào lại trang login/register thì chặn
   if (authStore.isLoggedIn && (to.name === 'login' || to.name === 'register' || to.name === 'admin-login')) {
-    if (authStore.isAdmin) {
+    if (authStore.isInternal) {
       return next({ name: 'admin-dashboard' })
     }
     return next({ name: 'home' })

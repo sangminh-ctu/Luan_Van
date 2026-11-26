@@ -3,10 +3,14 @@
     <!-- Tiêu đề & Nút Thêm mới -->
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
-        <h4 class="fw-bold text-dark mb-1">Quản lý Sách</h4>
-        <p class="text-muted small mb-0">Quản lý danh mục sách, giá bán, tồn kho và trạng thái kinh doanh</p>
+        <h4 class="fw-bold text-dark mb-1">{{ canManageBooks ? 'Quản lý Sách' : 'Tra cứu Danh mục Sách' }}</h4>
+        <p class="text-muted small mb-0">
+          {{ canManageBooks
+            ? 'Quản lý danh mục sách, giá bán, tồn kho và trạng thái kinh doanh'
+            : 'Kiểm tra thông tin sách, mã ISBN và số lượng tồn kho thực tế' }}
+        </p>
       </div>
-      <router-link to="/admin/books/create" class="btn btn-primary shadow-sm">
+      <router-link v-if="canManageBooks" to="/admin/books/create" class="btn btn-primary shadow-sm">
         <i class="bi bi-plus-circle me-2"></i> Thêm sách mới
       </router-link>
     </div>
@@ -69,17 +73,17 @@
               <th scope="col">Giá bán</th>
               <th scope="col" class="text-center">Tồn kho</th>
               <th scope="col" class="text-center">Hiển thị</th>
-              <th scope="col" class="text-end pe-4" style="width: 140px;">Thao tác</th>
+              <th v-if="canManageBooks" scope="col" class="text-end pe-4" style="width: 140px;">Thao tác</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="isLoading">
-              <td colspan="8" class="text-center py-5">
+              <td :colspan="canManageBooks ? 8 : 7" class="text-center py-5">
                 <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
               </td>
             </tr>
             <tr v-else-if="books.length === 0">
-              <td colspan="8" class="text-center py-5 text-muted">
+              <td :colspan="canManageBooks ? 8 : 7" class="text-center py-5 text-muted">
                 <i class="bi bi-journal-x fs-1 d-block mb-2 text-secondary opacity-50"></i>
                 Không tìm thấy cuốn sách nào phù hợp.
               </td>
@@ -153,7 +157,7 @@
 
               <!-- Toggle Ẩn / Hiện sách -->
               <td class="text-center">
-                <div class="form-check form-switch d-inline-block">
+                <div v-if="canManageBooks" class="form-check form-switch d-inline-block">
                   <input 
                     class="form-check-input cursor-pointer" 
                     type="checkbox" 
@@ -162,10 +166,13 @@
                     @change="toggleStatus(book)"
                   >
                 </div>
+                <span v-else class="badge" :class="book.is_active ? 'text-bg-success' : 'text-bg-secondary'">
+                  {{ book.is_active ? 'Đang bán' : 'Đang ẩn' }}
+                </span>
               </td>
 
               <!-- Thao tác Sửa / Xóa -->
-              <td class="text-end pe-4">
+              <td v-if="canManageBooks" class="text-end pe-4">
                 <router-link :to="`/admin/books/${book.book_id}/edit`" class="btn btn-sm btn-outline-primary me-2" title="Chỉnh sửa">
                   <i class="bi bi-pencil-square"></i>
                 </router-link>
@@ -205,8 +212,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { bookService, categoryService } from '@/services/adminService'
+import { useAuthStore } from '@/stores/authStore'
+
+const authStore = useAuthStore()
+const canManageBooks = computed(() => authStore.hasPermission('books.manage'))
 
 const books = ref([])
 const categories = ref([])

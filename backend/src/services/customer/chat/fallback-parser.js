@@ -125,8 +125,9 @@ function readBudget(message) {
     return { unclear: comparison !== 'tam' };
 }
 
-const stopWords = new Set('toi minh muon tim mua sach cuon nao co cho goi y khong duoi toi da tam ngan chi phi cua ve giup mot nhung the loai re hon tram muoi nghin trieu dong hai ba bon nam sau bay chin doi sang bo gioi han bao nhieu tien dang'.split(' '));
-const toneStopPattern = /(?<!\p{L})(?:giá(?:\s+bán|\s+cả|\s+tiền)?|tồn\s+kho|còn\s+hàng|hết\s+hàng)(?!\p{L})/giu;
+const stopWords = new Set('toi minh muon mua sach cuon nao co cho goi y khong duoi toi da tam ngan chi phi cua ve giup mot nhung the loai re hon tram muoi nghin trieu dong hai ba bon nam sau bay chin doi sang bo gioi han bao nhieu tien dang'.split(' '));
+const toneStopPattern = /(?<!\p{L})(?:giá(?:\s+bán|\s+cả|\s+tiền)?|tồn\s+kho|còn\s+hàng|hết\s+hàng|tìm(?:\s+kiếm)?)(?!\p{L})/giu;
+const searchVerbPattern = /\btim(?:\s+kiem)?(?=\s+(?:sach|cuon|quyen|truyen|cho|giup|mua)\b)/g;
 const preferencePattern = /\b(de doc|de tang(?: ban)?|nhe nhang|it bao luc)\b/g;
 const clearPricePattern = /\b(bo (?:gioi han gia|ngan sach)|khong gioi han (?:gia|ngan sach)|gia nao cung duoc)\b/;
 const discountPattern = /\b(dang giam gia|giam gia|khuyen mai|flash sale|sale|uu dai|dang giam)\b/g;
@@ -142,7 +143,7 @@ const contextRefPattern = /\b(?:cuon|quyen|sach|ban)\s+(?:nay|do|ay|vua roi|tren
 
 function extractKeywords(value) {
     const cleaned = String(value || '').replace(toneStopPattern, ' ');
-    return [...new Set(normalize(cleaned).replace(preferencePattern, ' ').replace(discountPattern, ' ').split(' '))]
+    return [...new Set(normalize(cleaned).replace(searchVerbPattern, ' ').replace(preferencePattern, ' ').replace(discountPattern, ' ').split(' '))]
         .filter(word => /^[a-z]{2,30}$/.test(word) && !stopWords.has(word)).slice(0, 20);
 }
 
@@ -160,7 +161,7 @@ function cleanExtractedTitle(raw) {
     if (!raw) return '';
     let text = String(raw).trim()
         .replace(/^["“'‘]+|["”'’?!.,;:]+$/g, '')
-        .replace(/^(?:(?:của|cua)\s+)?(?:cuốn\s+sách|cuon\s+sach|quyển\s+sách|quyen\s+sach|cuốn|cuon|quyển|quyen|sách|sach|truyện|truyen|tác\s+phẩm|tac\s+pham)\s+/iu, '')
+        .replace(/^(?:(?:cho\s+(?:mình|minh|tôi|toi)\s+)?(?:tìm(?:\s+kiếm)?|tim(?:\s+kiem)?|mua|xem|hỏi|hoi)\s+)?(?:(?:của|cua)\s+)?(?:cuốn\s+sách|cuon\s+sach|quyển\s+sách|quyen\s+sach|cuốn|cuon|quyển|quyen|sách|sach|truyện|truyen|tác\s+phẩm|tac\s+pham)\s+/iu, '')
         .replace(/\s+(?:(?:là|la)\s+bao\s+(?:nhiêu|nhieu)|bao\s+(?:nhiêu|nhieu)\s+(?:tiền|tien)|bao\s+(?:nhiêu|nhieu)|(?:giá|gia)\s+bao\s+(?:nhiêu|nhieu)|(?:còn|con)\s+(?:hàng|hang)\s+(?:không|khong)|(?:còn|con)\s+(?:không|khong)|(?:hết|het)\s+(?:hàng|hang)\s+(?:chưa|chua)|(?:là|la)\s+ai|(?:nói|noi|viết|viet|kể|ke)\s+(?:về|ve)\s+(?:cái\s+)?(?:gì|gi)|(?:thuộc|thuoc)\s+(?:thể\s+loại|the\s+loai)\s+(?:gì|gi|nào|nao)|(?:được\s+)?(?:đánh\s+giá|danh\s+gia)\s+(?:mấy|may|bao\s+nhiêu|bao\s+nhieu)\s+sao|(?:có|co)\s+hay\s+(?:không|khong)|(?:vậy|vay)\s+shop|(?:vậy|vay)\s+ạ|(?:vậy|vay)|nhỉ|nhi|nhé|nhe|ạ|a|không|khong)$/iu, '')
         .replace(/^["“'‘]+|["”'’?!.,;:]+$/g, '')
         .trim();

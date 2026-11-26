@@ -120,6 +120,18 @@ HomeSpotlightCategory.belongsTo(Category, { foreignKey: 'category_id', as: 'cate
 const Voucher = require('./Voucher');
 const MembershipTier = require('./MembershipTier');
 const PaymentTransaction = require('./PaymentTransaction');
+const StaffProfile = require('./StaffProfile');
+const UserAuditEvent = require('./UserAuditEvent');
+
+User.hasOne(StaffProfile, { foreignKey: 'user_id', as: 'staff_profile', onDelete: 'CASCADE' });
+StaffProfile.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+StaffProfile.belongsTo(User, { foreignKey: 'created_by', as: 'creator' });
+User.hasMany(UserAuditEvent, { foreignKey: 'user_id', as: 'audit_events', onDelete: 'CASCADE' });
+UserAuditEvent.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+UserAuditEvent.belongsTo(User, { foreignKey: 'actor_id', as: 'actor' });
+StockReceipt.belongsTo(User, { foreignKey: 'created_by', as: 'creator' });
+StockReceipt.belongsTo(User, { foreignKey: 'approved_by', as: 'approver' });
+
 Order.hasMany(PaymentTransaction, { foreignKey: 'order_id', as: 'payments' });
 PaymentTransaction.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
 Voucher.belongsTo(MembershipTier, { foreignKey: 'min_tier_id', as: 'minimum_tier', onDelete: 'RESTRICT' });
@@ -127,6 +139,8 @@ Voucher.hasMany(Order, { foreignKey: 'voucher_id', as: 'orders', onDelete: 'SET 
 Order.belongsTo(Voucher, { foreignKey: 'voucher_id', as: 'voucher', onDelete: 'SET NULL', onUpdate: 'CASCADE' });
 
 module.exports = { MembershipTier, Voucher, HomeSpotlight, HomeSpotlightBook, HomeSpotlightCategory, FlashSale, FlashSaleItem, Tag, BookTag,
+    StaffProfile,
+    UserAuditEvent,
     Book,
     Category,
     Author,

@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../../middlewares/auth.middleware');
+const { requireRole } = require('../../middlewares/role.middleware');
 const orderController = require('../../controllers/customer/order.controller');
 
-router.use(verifyToken);
+router.use(verifyToken, requireRole('customer'));
 
 router.get('/shipping-config', orderController.getShippingConfig);
 router.get('/', orderController.getMyOrders);

@@ -2,6 +2,27 @@
   <div class="container-fluid bg-light py-3 min-vh-100">
     <div class="container">
 
+      <!-- Thông báo Toast khi thêm giỏ hàng -->
+      <div
+        v-if="toastMsg"
+        class="position-fixed bottom-0 end-0 p-3"
+        style="z-index: 1090;"
+      >
+        <div
+          class="toast show align-items-center text-white border-0 shadow-lg rounded-3"
+          :class="toastSuccess ? 'bg-success' : 'bg-danger'"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="d-flex">
+            <div class="toast-body fw-bold">
+              <i class="bi me-2" :class="toastSuccess ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i> {{ toastMsg }}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" @click="toastMsg = ''"></button>
+          </div>
+        </div>
+      </div>
+
       <!-- 1. BREADCRUMB -->
       <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small mb-0 bg-white p-2 px-3 rounded-3 shadow-sm align-items-center">
@@ -268,7 +289,7 @@
               </h6>
               <div class="d-flex flex-column gap-1 small max-h-200 overflow-auto scrollbar-thin">
                 <div 
-                  class="py-1 px-2 rounded cursor-pointer transition-all"
+                  class="py-1 px-2 rounded cursor-pointer transition-all flex-shrink-0"
                   :class="!currentPublisherId ? 'bg-danger text-white fw-bold' : 'text-secondary hover-danger'"
                   @click="selectPublisher(null)"
                 >
@@ -277,7 +298,7 @@
                 <div 
                   v-for="pub in filterOptions.publishers" 
                   :key="pub.publisher_id"
-                  class="py-1 px-2 rounded cursor-pointer transition-all text-truncate"
+                  class="py-1 px-2 rounded cursor-pointer transition-all text-truncate flex-shrink-0"
                   :class="currentPublisherId === pub.publisher_id ? 'bg-danger text-white fw-bold' : 'text-secondary hover-danger'"
                   :title="pub.publisher_name"
                   @click="selectPublisher(pub.publisher_id)"
@@ -294,7 +315,7 @@
               </h6>
               <div class="d-flex flex-column gap-1 small max-h-200 overflow-auto scrollbar-thin">
                 <div 
-                  class="py-1 px-2 rounded cursor-pointer transition-all"
+                  class="py-1 px-2 rounded cursor-pointer transition-all flex-shrink-0"
                   :class="!currentAuthorId ? 'bg-danger text-white fw-bold' : 'text-secondary hover-danger'"
                   @click="selectAuthor(null)"
                 >
@@ -303,7 +324,7 @@
                 <div 
                   v-for="author in filterOptions.authors" 
                   :key="author.author_id"
-                  class="py-1 px-2 rounded cursor-pointer transition-all text-truncate"
+                  class="py-1 px-2 rounded cursor-pointer transition-all text-truncate flex-shrink-0"
                   :class="currentAuthorId === author.author_id ? 'bg-danger text-white fw-bold' : 'text-secondary hover-danger'"
                   :title="author.author_name"
                   @click="selectAuthor(author.author_id)"
@@ -554,7 +575,7 @@
           <!-- Lưới sách (ProductCard) -->
           <div v-else class="row row-cols-2 row-cols-sm-3 row-cols-md-3 row-cols-lg-4 g-3 mb-4">
             <div class="col" v-for="book in books" :key="book.book_id">
-              <ProductCard :book="book" />
+              <ProductCard :book="book" @add-to-cart="handleAddToCart" />
             </div>
           </div>
 
@@ -609,20 +630,26 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { publicBookService } from '@/services/bookService';
 import { useCategoryStore } from '@/stores/categoryStore';
+import { useCartStore } from '@/stores/cartStore';
 import ProductCard from '@/components/customer/ProductCard.vue';
 
 const route = useRoute();
 const router = useRouter();
 const categoryStore = useCategoryStore();
+const cartStore = useCartStore();
 
 const books = ref([]);
 const isLoading = ref(false);
 const errorMessage = ref('');
 const isMobileDrawerOpen = ref(false);
+const isAddingCart = ref(false);
+const toastMsg = ref('');
+const toastSuccess = ref(true);
+let toastTimer;
 
 const filterOptions = reactive({
   publishers: [],
@@ -990,6 +1017,27 @@ function resetAllFilters() {
   router.push({ path: '/books' });
 }
 
+async function handleAddToCart(book) {
+  if (!book) return;
+  if (isAddingCart.value || !Number(book.inventory?.stock_quantity)) return;
+  isAddingCart.value = true;
+  try {
+    const res = await cartStore.addToCart(book.book_id, 1);
+    if (res?.requireLogin) return;
+    toastSuccess.value = res.success;
+    toastMsg.value = res.success
+      ? 'Đã thêm "' + book.title + '" vào giỏ hàng!'
+      : (res.message || 'Không thể thêm sách vào giỏ hàng.');
+  } catch {
+    toastSuccess.value = false;
+    toastMsg.value = 'Không thể thêm sách vào giỏ hàng. Vui lòng thử lại.';
+  } finally {
+    isAddingCart.value = false;
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastMsg.value = ''; }, 4000);
+}
+
 function formatCurrency(val) {
   if (!val && val !== 0) return '0 đ';
   return Number(val).toLocaleString('vi-VN') + ' đ';
@@ -1014,6 +1062,11 @@ onMounted(async () => {
   ]);
   fetchBooks();
 });
+
+onUnmounted(() => {
+  clearTimeout(toastTimer);
+  latestRequestId++;
+});
 </script>
 
 <style scoped>
@@ -1032,6 +1085,9 @@ onMounted(async () => {
 }
 .max-h-200 {
   max-height: 200px;
+}
+.max-h-200 > * {
+  flex-shrink: 0;
 }
 .scrollbar-thin::-webkit-scrollbar {
   width: 4px;

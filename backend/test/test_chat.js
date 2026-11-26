@@ -691,3 +691,62 @@ test('Tra cứu sách cụ thể: giá, tồn kho, tác giả, sách tương t�
         assert.equal(switched.context.title, '');
     });
 });
+
+test('Gõ tên sách chữ thường/không dấu vẫn tìm đúng và không lặp tiêu đề', async t => {
+    const { extractKeywords } = require('../src/services/customer/chat/fallback-parser');
+    const heartBook = {
+        book_id: 33,
+        title: 'Hiểu Về Trái Tim',
+        description: 'Lắng nghe và thấu hiểu cảm xúc để chữa lành tâm lý.',
+        final_price: 142200,
+        base_price: 158000,
+        effective_discount_percent: 10,
+        inventory: { stock_quantity: 12 },
+        category: { category_name: 'Tâm lý' },
+        authors: [{ author_name: 'Minh Niệm' }],
+        categoryId: 9,
+        inStock: true,
+    };
+    catalogBooks.push(heartBook);
+    t.after(() => catalogBooks.pop());
+
+    await t.test('extractKeywords không xóa nhầm danh từ "tim" nhưng vẫn lọc động từ "tìm"', () => {
+        assert.deepEqual(extractKeywords('Hiểu về trái tim'), ['hieu', 'trai', 'tim']);
+        assert.deepEqual(extractKeywords('Tìm sách trinh thám'), ['trinh', 'tham']);
+        assert.deepEqual(extractKeywords('tim sach python'), ['python']);
+    });
+
+    await t.test('Gõ thường "Hiểu về trái tim" tìm được dù AI bỏ sót title, gán nhầm thể loại hoặc dính ngữ cảnh cũ', async () => {
+        withGemini(t, () => geminiResponse({
+            ...emptyIntent,
+            intent: 'book_search',
+            title: null,
+            category: 'Văn học',
+            followUp: true,
+            keywords: ['tình yêu', 'tâm hồn', 'cảm xúc'],
+        }));
+        const staleContext = { categoryId: 1, maxPrice: 100000, askedClarification: true };
+        for (const msg of ['Hiểu về trái tim', 'hiểu về trái tim', 'hieu ve trai tim', 'tìm sách hiểu về trái tim']) {
+            const result = await recommend(msg, staleContext);
+            assert.deepEqual(result.books.map(b => b.id), [33]);
+            assert.equal(result.context.selectedBookId, 33);
+            assert.equal(result.context.categoryId, undefined);
+            assert.equal(result.context.maxPrice, undefined);
+        }
+    });
+
+    await t.test('Intent book_detail với aspects=["general"] không lặp tiêu đề 2 lần', async () => {
+        withGemini(t, () => geminiResponse({
+            ...emptyIntent,
+            intent: 'book_detail',
+            detailAspect: 'general',
+            aspects: ['general'],
+            title: 'Hiểu Về Trái Tim',
+        }));
+        const result = await recommend('Hiểu Về Trái Tim');
+        assert.equal(result.intent, 'book_detail');
+        assert.deepEqual(result.books.map(b => b.id), [33]);
+        assert.doesNotMatch(result.reply, /“Hiểu Về Trái Tim”\s+“Hiểu Về Trái Tim”/);
+        assert.match(result.reply, /^“Hiểu Về Trái Tim” của tác giả Minh Niệm/);
+    });
+});

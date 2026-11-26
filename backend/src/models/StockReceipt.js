@@ -52,6 +52,18 @@ const StockReceipt = sequelize.define('StockReceipt', {
         validate: {
             isIn: [['pending', 'completed', 'cancelled']]
         }
+    },
+    created_by: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    approved_by: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    approved_at: {
+        type: DataTypes.DATE,
+        allowNull: true
     }
 }, {
     tableName: 'stock_receipt',

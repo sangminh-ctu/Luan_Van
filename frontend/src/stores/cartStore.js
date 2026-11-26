@@ -105,7 +105,7 @@ export const useCartStore = defineStore('cart', () => {
 
     async function fetchCart() {
         const authStore = useAuthStore();
-        if (!authStore.isLoggedIn || authStore.isAdmin) {
+        if (!authStore.isLoggedIn || authStore.isInternal) {
             clearLocalCart();
             return { success: true };
         }
@@ -133,8 +133,8 @@ export const useCartStore = defineStore('cart', () => {
             return { success: false, requireLogin: true };
         }
 
-        if (authStore.isAdmin) {
-            return { success: false, message: 'Tài khoản Quản trị viên không thể mua hàng.' };
+        if (authStore.isInternal) {
+            return { success: false, message: 'Tài khoản nhân sự nội bộ không thể mua hàng.' };
         }
 
         try {
@@ -237,8 +237,8 @@ export const useCartStore = defineStore('cart', () => {
             return { success: false, requireLogin: true };
         }
 
-        if (authStore.isAdmin) {
-            return { success: false, message: 'Tài khoản Quản trị viên không thể mua hàng.' };
+        if (authStore.isInternal) {
+            return { success: false, message: 'Tài khoản nhân sự nội bộ không thể mua hàng.' };
         }
 
         try {

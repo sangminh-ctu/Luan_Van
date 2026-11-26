@@ -7,8 +7,10 @@ const {
     StockReceipt, 
     StockReceiptDetail,
     Supplier,
-    BookImage
+    BookImage,
+    User
 } = require('../../models/associations');
+const { hasPermission } = require('../../config/permissions');
 
 const LOW_STOCK_THRESHOLD = 5;
 
@@ -100,8 +102,13 @@ class InventoryService {
      * Lập phiếu Nhập / Xuất kho mới
      * Hỗ trợ cờ auto_complete = true (Lưu & Hoàn tất trong cùng 1 transaction)
      */
-    async createReceipt(data) {
+    async createReceipt(data, actor = null) {
         const { supplier_id, note, details, auto_complete } = data;
+        if (auto_complete && actor && !hasPermission(actor.role, 'stock_receipts.approve')) {
+            const err = new Error('Nhân viên kho chỉ được lập phiếu chờ duyệt, không có quyền duyệt hoàn tất ngay');
+            err.status = 403;
+            throw err;
+        }
         const type = 'import';
 
         let resolvedSupplierId = null;
@@ -213,6 +220,9 @@ class InventoryService {
                         note: note ? note.trim() : null,
                         total_cost: totalCost,
                         status: auto_complete ? 'completed' : 'pending',
+                        created_by: actor?.user_id || null,
+                        approved_by: auto_complete ? (actor?.user_id || null) : null,
+                        approved_at: auto_complete ? new Date() : null,
                         created_date: new Date()
                     }, { transaction });
                     break;
@@ -258,7 +268,7 @@ class InventoryService {
     /**
      * Duyệt hoàn tất phiếu (Chống click đúp, chống race condition và deadlock)
      */
-    async completeReceipt(receiptId) {
+    async completeReceipt(receiptId, actor = null) {
         const transaction = await sequelize.transaction();
         try {
             // KHÓA DÒNG bằng FOR UPDATE độc lập KHÔNG KÈM JOIN (tránh lỗi Postgres FOR UPDATE on joins)
@@ -302,6 +312,10 @@ class InventoryService {
             }
 
             receipt.status = 'completed';
+            if (actor?.user_id) {
+                receipt.approved_by = actor.user_id;
+                receipt.approved_at = new Date();
+            }
             await receipt.save({ transaction });
 
             await transaction.commit();
@@ -315,7 +329,7 @@ class InventoryService {
     /**
      * Hủy phiếu (Chỉ cho phép khi phiếu còn ở trạng thái Pending)
      */
-    async cancelReceipt(receiptId, reason) {
+    async cancelReceipt(receiptId, reason, actor = null) {
         const transaction = await sequelize.transaction();
         try {
             const receipt = await StockReceipt.findByPk(receiptId, {
@@ -335,11 +349,23 @@ class InventoryService {
                 throw err;
             }
 
+            if (actor && !hasPermission(actor.role, 'stock_receipts.approve')) {
+                if (Number(receipt.created_by) !== Number(actor.user_id)) {
+                    const err = new Error('Nhân viên kho chỉ được phép hủy phiếu chờ duyệt do chính mình lập');
+                    err.status = 403;
+                    throw err;
+                }
+            }
+
             if (reason && reason.trim()) {
                 receipt.cancel_reason = reason.trim();
             }
 
             receipt.status = 'cancelled';
+            if (actor?.user_id) {
+                receipt.approved_by = actor.user_id;
+                receipt.approved_at = new Date();
+            }
             await receipt.save({ transaction });
 
             await transaction.commit();
@@ -382,6 +408,16 @@ class InventoryService {
                     attributes: ['supplier_id', 'supplier_name', 'contact_person', 'phone', 'email', 'is_active']
                 },
                 {
+                    model: User,
+                    as: 'creator',
+                    attributes: ['user_id', 'full_name', 'role']
+                },
+                {
+                    model: User,
+                    as: 'approver',
+                    attributes: ['user_id', 'full_name', 'role']
+                },
+                {
                     model: StockReceiptDetail,
                     as: 'details',
                     include: [
@@ -416,6 +452,16 @@ class InventoryService {
                     model: Supplier,
                     as: 'supplier',
                     attributes: ['supplier_id', 'supplier_name', 'contact_person', 'phone', 'email', 'address', 'is_active']
+                },
+                {
+                    model: User,
+                    as: 'creator',
+                    attributes: ['user_id', 'full_name', 'role']
+                },
+                {
+                    model: User,
+                    as: 'approver',
+                    attributes: ['user_id', 'full_name', 'role']
                 },
                 {
                     model: StockReceiptDetail,
