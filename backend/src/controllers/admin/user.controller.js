@@ -6,10 +6,10 @@ const Order = require('../../models/Order');
 const UserStatusEvent = require('../../models/UserStatusEvent');
 const StaffProfile = require('../../models/StaffProfile');
 const UserAuditEvent = require('../../models/UserAuditEvent');
-const { ALL_ROLES, INTERNAL_ROLES, isInternalRole, hasPermission } = require('../../config/permissions');
+const { ALL_ROLES, INTERNAL_ROLES, STAFF_ROLES, isInternalRole, isStaffRole, hasPermission } = require('../../config/permissions');
 
 const statuses = ['active', 'locked'];
-const groups = ['customer', 'internal'];
+const groups = ['customer', 'staff', 'internal'];
 const listFields = ['user_id', 'full_name', 'email', 'phone', 'role', 'status', 'created_at'];
 const detailFields = [...listFields, 'reward_points_balance'];
 
@@ -19,16 +19,6 @@ const staffCodeRegex = /^[A-Z0-9_-]{3,20}$/;
 
 const positiveInt = value => typeof value === 'string' && /^\d+$/.test(value) &&
     Number(value) >= 1 && Number(value) <= 2147483647;
-
-async function countActiveAdminsLocked(transaction) {
-    const activeAdmins = await User.findAll({
-        where: { role: 'admin', status: 'active' },
-        attributes: ['user_id'],
-        lock: transaction.LOCK.UPDATE,
-        transaction
-    });
-    return activeAdmins.length;
-}
 
 exports.list = async (req, res) => {
     const { q = '', role = '', status = '', group = '', page = '1', limit = '20' } = req.query;
@@ -42,7 +32,7 @@ exports.list = async (req, res) => {
 
     const canManageUsers = hasPermission(req.user.role, 'users.manage');
     if (!canManageUsers) {
-        if ((role && role !== 'customer') || group === 'internal') {
+        if ((role && role !== 'customer') || group === 'internal' || group === 'staff') {
             return res.status(403).json({ message: 'Quản lý cửa hàng chỉ được phép tra cứu tài khoản khách hàng' });
         }
     }
@@ -54,6 +44,8 @@ exports.list = async (req, res) => {
         where.role = role;
     } else if (group === 'customer') {
         where.role = 'customer';
+    } else if (group === 'staff') {
+        where.role = { [Op.in]: STAFF_ROLES };
     } else if (group === 'internal') {
         where.role = { [Op.in]: INTERNAL_ROLES };
     }
@@ -251,8 +243,11 @@ exports.createStaff = async (req, res) => {
     if (!password || password.length < 6 || password.length > 100) {
         return res.status(400).json({ message: 'Mật khẩu ban đầu phải từ 6 ký tự trở lên' });
     }
-    if (!INTERNAL_ROLES.includes(role)) {
-        return res.status(400).json({ message: 'Vai trò nhân sự không hợp lệ' });
+    if (role === 'admin') {
+        return res.status(403).json({ message: 'Không thể tạo thêm tài khoản Quản trị viên. Chỉ được tạo Quản lý cửa hàng hoặc Nhân viên kho.' });
+    }
+    if (!STAFF_ROLES.includes(role)) {
+        return res.status(400).json({ message: 'Vai trò nhân viên không hợp lệ (chỉ chấp nhận Quản lý cửa hàng hoặc Nhân viên kho)' });
     }
 
     const result = await sequelize.transaction(async transaction => {
@@ -370,8 +365,11 @@ exports.updateRole = async (req, res) => {
 
     const { role, reason } = req.body || {};
     const comment = typeof reason === 'string' ? reason.trim() : '';
-    if (!INTERNAL_ROLES.includes(role) || !comment || comment.length > 500) {
-        return res.status(400).json({ message: 'Vui lòng chọn vai trò nội bộ hợp lệ và nhập lý do từ 1 đến 500 ký tự' });
+    if (role === 'admin') {
+        return res.status(403).json({ message: 'Không thể cấp quyền Quản trị viên. Chỉ được phân quyền giữa Quản lý cửa hàng và Nhân viên kho.' });
+    }
+    if (!STAFF_ROLES.includes(role) || !comment || comment.length > 500) {
+        return res.status(400).json({ message: 'Vui lòng chọn vai trò nhân viên hợp lệ và nhập lý do từ 1 đến 500 ký tự' });
     }
 
     const result = await sequelize.transaction(async transaction => {
@@ -381,20 +379,14 @@ exports.updateRole = async (req, res) => {
             transaction
         });
         if (!user) return { code: 404, message: 'Không tìm thấy người dùng' };
-        if (!isInternalRole(user.role)) {
-            return { code: 403, message: 'Không thể chuyển đổi tài khoản khách hàng thành nhân viên' };
+        if (user.role === 'admin') {
+            return { code: 403, message: 'Không thể thay đổi vai trò của tài khoản Quản trị viên' };
         }
-        if (Number(user.user_id) === Number(req.user.user_id) && role !== 'admin') {
-            return { code: 403, message: 'Bạn không thể tự hạ quyền quản trị viên của chính mình' };
+        if (!isStaffRole(user.role)) {
+            return { code: 403, message: 'Không thể chuyển đổi tài khoản khách hàng thành nhân viên' };
         }
         if (user.role === role) {
             return { changed: false };
-        }
-        if (user.role === 'admin' && role !== 'admin' && user.status === 'active') {
-            const activeAdmins = await countActiveAdminsLocked(transaction);
-            if (activeAdmins < 2) {
-                return { code: 409, message: 'Không thể hạ quyền quản trị viên đang hoạt động cuối cùng của hệ thống' };
-            }
         }
 
         const previousRole = user.role;
@@ -434,17 +426,13 @@ exports.updateStatus = async (req, res) => {
         });
         if (!user) return { code: 404, message: 'Không tìm thấy người dùng' };
 
+        if (user.role === 'admin') {
+            return { code: 403, message: 'Không thể thay đổi trạng thái của tài khoản Quản trị viên' };
+        }
         if (Number(user.user_id) === Number(req.user.user_id) && status === 'locked') {
             return { code: 403, message: 'Bạn không thể tự khóa tài khoản của chính mình' };
         }
         if (user.status === status) return { changed: false };
-
-        if (user.role === 'admin' && status === 'locked' && user.status === 'active') {
-            const activeAdmins = await countActiveAdminsLocked(transaction);
-            if (activeAdmins < 2) {
-                return { code: 409, message: 'Không thể khóa quản trị viên đang hoạt động cuối cùng của hệ thống' };
-            }
-        }
 
         const previous_status = user.status;
         await user.update({
@@ -487,8 +475,8 @@ exports.resetPassword = async (req, res) => {
             transaction
         });
         if (!user) return { code: 404, message: 'Không tìm thấy người dùng' };
-        if (!isInternalRole(user.role)) {
-            return { code: 403, message: 'Chỉ được phép đặt lại mật khẩu cho tài khoản nhân sự nội bộ' };
+        if (!isStaffRole(user.role)) {
+            return { code: 403, message: 'Chỉ được phép đặt lại mật khẩu cho tài khoản nhân viên' };
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);

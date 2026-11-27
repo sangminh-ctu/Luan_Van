@@ -24,14 +24,14 @@
       <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" @click="openEditModal">
         <i class="bi bi-pencil-square me-1"></i>Sửa thông tin
       </button>
-      <button type="button" class="btn btn-outline-dark btn-sm fw-semibold" @click="openRoleModal">
+      <button v-if="isStaffAccount" type="button" class="btn btn-outline-dark btn-sm fw-semibold" @click="openRoleModal">
         <i class="bi bi-shield-check me-1"></i>Đổi vai trò
       </button>
-      <button type="button" class="btn btn-outline-warning text-dark btn-sm fw-semibold" @click="openPasswordModal">
+      <button v-if="isStaffAccount" type="button" class="btn btn-outline-warning text-dark btn-sm fw-semibold" @click="openPasswordModal">
         <i class="bi bi-key me-1"></i>Đặt lại mật khẩu
       </button>
       <button
-        v-if="!isSelf"
+        v-if="isStaffAccount && !isSelf"
         type="button"
         class="btn btn-sm fw-semibold"
         :class="user.status === 'locked' ? 'btn-outline-success' : 'btn-outline-danger'"
@@ -226,7 +226,7 @@
         <div class="mb-3">
           <label class="form-label small fw-semibold">Vai trò mới <span class="text-danger">*</span></label>
           <select v-model="roleForm.role" class="form-select" required :disabled="saving || isSelf">
-            <option v-for="(label, val) in internalRoles" :key="val" :value="val">{{ label }}</option>
+            <option v-for="(label, val) in staffRoles" :key="val" :value="val">{{ label }}</option>
           </select>
           <div v-if="isSelf" class="form-text text-danger">Bạn không thể tự thay đổi vai trò của chính mình.</div>
         </div>
@@ -307,7 +307,7 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   auditActionLabels,
   formatUserDate,
-  internalRoles,
+  staffRoles,
   userRoleClass,
   userRoles,
   userStatuses,
@@ -339,6 +339,7 @@ const roleForm = reactive({ role: 'manager', reason: '' })
 const passwordForm = reactive({ new_password: '', reason: '' })
 
 const isSelf = computed(() => Number(user.value?.user_id) === Number(authStore.user?.user_id))
+const isStaffAccount = computed(() => ['manager', 'warehouse_staff'].includes(user.value?.role))
 const actionLabel = computed(() => (user.value?.status === 'locked' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'))
 
 watch([() => route.params.id, reload], async ([id], [previousId], onCleanup) => {

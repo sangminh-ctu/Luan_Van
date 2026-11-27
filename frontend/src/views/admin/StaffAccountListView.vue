@@ -39,7 +39,7 @@
           <select id="staff-role" v-model="filters.role" class="form-select">
             <option value="">Tất cả vai trò</option>
             <option
-              v-for="(label, value) in internalRoles"
+              v-for="(label, value) in staffRoles"
               :key="value"
               :value="value"
             >{{ label }}</option>
@@ -166,7 +166,7 @@
               <div class="col-sm-6">
                 <label class="form-label fw-semibold small">Vai trò <span class="text-danger">*</span></label>
                 <select v-model="createForm.role" class="form-select" required :disabled="creating">
-                  <option v-for="(label, val) in internalRoles" :key="val" :value="val">{{ label }}</option>
+                  <option v-for="(label, val) in staffRoles" :key="val" :value="val">{{ label }}</option>
                 </select>
               </div>
 
@@ -259,7 +259,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { adminUserService } from '@/services/adminService'
 import {
   formatUserDate,
-  internalRoles,
+  staffRoles,
   userRoleClass,
   userRoles,
   userStatuses,
@@ -307,7 +307,7 @@ watch([() => route.query, reload], async ([query], _, onCleanup) => {
 
   const activeFilters = {
     q: typeof query.q === 'string' ? query.q.trim().slice(0, 150) : '',
-    role: typeof query.role === 'string' && Object.hasOwn(internalRoles, query.role) ? query.role : '',
+    role: typeof query.role === 'string' && Object.hasOwn(staffRoles, query.role) ? query.role : '',
     status: typeof query.status === 'string' && Object.hasOwn(userStatuses, query.status) ? query.status : '',
   }
   Object.assign(filters, activeFilters)
@@ -316,7 +316,7 @@ watch([() => route.query, reload], async ([query], _, onCleanup) => {
   const currentPage = page.value
   try {
     const result = await adminUserService.list(
-      { ...activeFilters, group: 'internal', page: currentPage, limit: pageSize },
+      { ...activeFilters, group: 'staff', page: currentPage, limit: pageSize },
       controller.signal
     )
     if (controller.signal.aborted) return

@@ -48,7 +48,13 @@ const handleAdminLogin = async () => {
     
     const data = await authService.adminLogin({ email: email.value, password: password.value })
     authStore.setAuth(data.token, data.user)
-    router.push('/admin')
+    if (authStore.hasPermission('dashboard.view')) {
+      router.push('/admin')
+    } else if (authStore.hasPermission('inventory.view')) {
+      router.push('/admin/inventory')
+    } else {
+      router.push('/admin/profile')
+    }
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại'
   } finally {

@@ -2,7 +2,7 @@
   <div class="d-flex flex-column flex-shrink-0 p-3 bg-white border-end shadow-sm h-100" style="width: 280px; overflow-y: auto;">
 
     <!-- Logo -->
-    <router-link to="/admin" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-dark text-decoration-none px-2">
+    <router-link :to="homeRoute" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-dark text-decoration-none px-2">
       <i class="bi bi-book-half fs-4 text-primary me-2"></i>
       <span class="fs-5 fw-bold text-primary">BookStore</span>
     </router-link>
@@ -11,8 +11,8 @@
     <!-- Menu theo phân quyền RBAC -->
     <ul class="nav nav-pills flex-column mb-auto">
 
-      <!-- Tổng quan -->
-      <li class="nav-item mb-1">
+      <!-- Tổng quan (chỉ Admin & Quản lý cửa hàng) -->
+      <li v-if="authStore.hasPermission('dashboard.view')" class="nav-item mb-1">
         <router-link to="/admin" class="nav-link text-dark custom-nav-link" exact-active-class="active shadow-sm text-white">
           <i class="bi bi-speedometer2 me-2"></i> Tổng quan
         </router-link>
@@ -161,6 +161,12 @@
         </div>
       </a>
       <ul class="dropdown-menu text-small shadow border-0" aria-labelledby="dropdownAdmin">
+        <li>
+          <router-link to="/admin/profile" class="dropdown-item fw-medium">
+            <i class="bi bi-person-circle me-2 text-primary"></i>Thông tin tài khoản
+          </router-link>
+        </li>
+        <li><hr class="dropdown-divider my-1"></li>
         <li><a class="dropdown-item text-danger fw-bold" href="#" @click.prevent="authStore.logout"><i class="bi bi-box-arrow-right me-2"></i> Đăng xuất</a></li>
       </ul>
     </div>
@@ -177,6 +183,7 @@ const authStore = useAuthStore()
 const route = useRoute()
 
 const roleLabel = computed(() => userRoles[authStore.user?.role] || 'Nội bộ')
+const homeRoute = computed(() => (authStore.hasPermission('dashboard.view') ? '/admin' : '/admin/inventory'))
 const avatarUrl = computed(() => {
   const name = encodeURIComponent(authStore.user?.full_name || 'Staff')
   return `https://ui-avatars.com/api/?name=${name}&background=0D8ABC&color=fff`

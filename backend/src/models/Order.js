@@ -66,6 +66,10 @@ const Order = sequelize.define('Order', {
         type: DataTypes.STRING(30),
         allowNull: false,
         defaultValue: 'processing'
+    },
+    delivered_at: {
+        type: DataTypes.DATE,
+        allowNull: true
     }
 }, {
     tableName: 'orders',

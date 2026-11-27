@@ -5,10 +5,14 @@ const ROLES = Object.freeze({
     CUSTOMER: 'customer'
 });
 
-const INTERNAL_ROLES = Object.freeze([
-    ROLES.ADMIN,
+const STAFF_ROLES = Object.freeze([
     ROLES.MANAGER,
     ROLES.WAREHOUSE_STAFF
+]);
+
+const INTERNAL_ROLES = Object.freeze([
+    ROLES.ADMIN,
+    ...STAFF_ROLES
 ]);
 
 const ALL_ROLES = Object.freeze([
@@ -48,7 +52,6 @@ const ROLE_PERMISSIONS = Object.freeze({
         'stock_receipts.approve'
     ]),
     [ROLES.WAREHOUSE_STAFF]: Object.freeze([
-        'dashboard.view',
         'books.view',
         'orders.view',
         'inventory.view',
@@ -58,6 +61,10 @@ const ROLE_PERMISSIONS = Object.freeze({
     ]),
     [ROLES.CUSTOMER]: Object.freeze([])
 });
+
+function isStaffRole(role) {
+    return STAFF_ROLES.includes(role);
+}
 
 function isInternalRole(role) {
     return INTERNAL_ROLES.includes(role);
@@ -78,9 +85,11 @@ function hasAnyPermission(role, permissions = []) {
 
 module.exports = {
     ROLES,
+    STAFF_ROLES,
     INTERNAL_ROLES,
     ALL_ROLES,
     ROLE_PERMISSIONS,
+    isStaffRole,
     isInternalRole,
     getPermissionsForRole,
     hasPermission,

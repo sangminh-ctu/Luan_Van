@@ -1072,10 +1072,13 @@ class OrderService {
         if (shipments[0]) await notifications.publishShipment(order, shipments[0], transaction);
       }
 
-      // Nếu chuyển sang delivered -> COD tự động đặt payment_status = 'paid'
+      // Nếu chuyển sang delivered -> COD tự động đặt payment_status = 'paid' và ghi nhận thời điểm giao hàng
       if (nextStatus === "delivered") {
         if (order.payment_method === "cod") {
           order.payment_status = "paid";
+        }
+        if (!order.delivered_at) {
+          order.delivered_at = new Date();
         }
         await Shipment.update(
           { shipping_status: "delivered" },

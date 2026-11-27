@@ -64,6 +64,7 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresInternal: true },
       children: [
         { path: '', name: 'admin-dashboard', component: DashboardView, meta: { permission: 'dashboard.view' } },
+        { path: 'profile', name: 'admin-profile', component: () => import('@/views/admin/AdminProfileView.vue') },
         { path: 'site-config', name: 'admin-site-config', component: () => import('@/views/admin/SiteConfigView.vue'), meta: { permission: 'system.config' } },
         { path: 'category-config', name: 'admin-category-config', component: () => import('@/views/admin/CategoryHomeConfigView.vue'), meta: { permission: 'system.config' } },
         { path: 'chat-knowledge', name: 'admin-chat-knowledge', component: () => import('@/views/admin/ChatKnowledgeView.vue'), meta: { permission: 'system.config' } },
@@ -102,6 +103,16 @@ const router = createRouter({
   ]
 })
 
+function getDefaultAdminRoute(authStore) {
+  if (authStore.hasPermission('dashboard.view')) {
+    return { name: 'admin-dashboard' }
+  }
+  if (authStore.hasPermission('inventory.view')) {
+    return { name: 'admin-inventory' }
+  }
+  return { name: 'admin-profile' }
+}
+
 // Navigation Guard
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
@@ -126,14 +137,18 @@ router.beforeEach((to, from, next) => {
       ? authStore.hasAnyPermission(...requiredPerm)
       : authStore.hasPermission(requiredPerm)
     if (!allowed) {
-      return next({ name: 'admin-dashboard' })
+      const fallback = getDefaultAdminRoute(authStore)
+      if (to.name === fallback.name) {
+        return next()
+      }
+      return next(fallback)
     }
   }
 
   // Nếu đã đăng nhập mà cố vào lại trang login/register thì chặn
   if (authStore.isLoggedIn && (to.name === 'login' || to.name === 'register' || to.name === 'admin-login')) {
     if (authStore.isInternal) {
-      return next({ name: 'admin-dashboard' })
+      return next(getDefaultAdminRoute(authStore))
     }
     return next({ name: 'home' })
   }

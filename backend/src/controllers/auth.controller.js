@@ -10,7 +10,10 @@ const voucherService = require('../services/voucher.service');
 
 async function buildAuthUserPayload(user) {
     const staffProfile = isInternalRole(user.role)
-        ? await StaffProfile.findByPk(user.user_id, { attributes: ['staff_code', 'department'] })
+        ? await StaffProfile.findByPk(user.user_id, {
+            attributes: ['staff_code', 'department', 'created_by'],
+            include: [{ model: User, as: 'creator', attributes: ['user_id', 'full_name'] }]
+        })
         : null;
     return {
         user_id: user.user_id,
@@ -18,8 +21,11 @@ async function buildAuthUserPayload(user) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        status: user.status,
+        created_at: user.created_at,
         staff_code: staffProfile?.staff_code || null,
         department: staffProfile?.department || null,
+        creator_name: staffProfile?.creator?.full_name || null,
         permissions: getPermissionsForRole(user.role),
         reward_points_balance: user.reward_points_balance
     };
@@ -168,6 +174,12 @@ exports.me = async (req, res) => {
 
         const userPayload = await buildAuthUserPayload(user);
 
+        if (isInternalRole(user.role)) {
+            return res.status(200).json({
+                user: { ...user.toJSON(), ...userPayload }
+            });
+        }
+
         // Thống kê đơn hàng trong năm hiện tại và danh sách voucher khả dụng
         const [orderStats] = await sequelize.query(
             `SELECT
@@ -211,43 +223,44 @@ exports.updateProfile = async (req, res) => {
         let { full_name, phone, email } = req.body;
         full_name = typeof full_name === 'string' ? full_name.trim() : '';
         phone = typeof phone === 'string' ? phone.trim() : '';
-        email = typeof email === 'string' ? email.trim().toLowerCase() : user.email;
+        const incomingEmail = typeof email === 'string' ? email.trim().toLowerCase() : user.email;
 
-        if (!full_name) {
-            return res.status(400).json({ message: "Vui lòng nhập họ và tên" });
+        if (!full_name || full_name.length < 2 || full_name.length > 150) {
+            return res.status(400).json({ message: "Vui lòng nhập họ và tên hợp lệ (2–150 ký tự)" });
         }
         if (phone && !phoneRegex.test(phone)) {
             return res.status(400).json({ message: "Số điện thoại không hợp lệ (gồm 10 chữ số bắt đầu bằng 0 hoặc +84)" });
         }
-        if (!email || !emailRegex.test(email)) {
-            return res.status(400).json({ message: "Email không đúng định dạng" });
-        }
 
-        if (email !== user.email) {
-            const existingEmail = await User.findOne({
-                where: {
-                    email,
-                    user_id: { [Op.ne]: userId }
-                }
-            });
-            if (existingEmail) {
-                return res.status(409).json({ message: "Email này đã được sử dụng bởi tài khoản khác" });
+        if (isInternalRole(user.role)) {
+            if (typeof email === 'string' && incomingEmail !== user.email) {
+                return res.status(403).json({ message: "Email đăng nhập của tài khoản nội bộ là cố định và không thể tự thay đổi" });
             }
+            user.full_name = full_name;
+            user.phone = phone || null;
+        } else {
+            if (!incomingEmail || !emailRegex.test(incomingEmail)) {
+                return res.status(400).json({ message: "Email không đúng định dạng" });
+            }
+            if (incomingEmail !== user.email) {
+                const existingEmail = await User.findOne({
+                    where: {
+                        email: incomingEmail,
+                        user_id: { [Op.ne]: userId }
+                    }
+                });
+                if (existingEmail) {
+                    return res.status(409).json({ message: "Email này đã được sử dụng bởi tài khoản khác" });
+                }
+            }
+            user.full_name = full_name;
+            user.phone = phone || null;
+            user.email = incomingEmail;
         }
 
-        user.full_name = full_name;
-        user.phone = phone || null;
-        user.email = email;
         await user.save();
 
-        const userResponse = {
-            user_id: user.user_id,
-            full_name: user.full_name,
-            email: user.email,
-            phone: user.phone,
-            role: user.role,
-            reward_points_balance: user.reward_points_balance
-        };
+        const userResponse = await buildAuthUserPayload(user);
 
         return res.status(200).json({
             message: "Cập nhật thông tin tài khoản thành công",
@@ -267,8 +280,11 @@ exports.changePassword = async (req, res) => {
         if (!current_password || !new_password) {
             return res.status(400).json({ message: "Vui lòng nhập mật khẩu hiện tại và mật khẩu mới" });
         }
-        if (String(new_password).length < 6) {
-            return res.status(400).json({ message: "Mật khẩu mới phải từ 6 ký tự trở lên" });
+        if (String(new_password).length < 6 || String(new_password).length > 100) {
+            return res.status(400).json({ message: "Mật khẩu mới phải từ 6 đến 100 ký tự" });
+        }
+        if (String(new_password) === String(current_password)) {
+            return res.status(400).json({ message: "Mật khẩu mới phải khác mật khẩu hiện tại" });
         }
 
         const user = await User.findByPk(userId);
@@ -282,9 +298,15 @@ exports.changePassword = async (req, res) => {
         }
 
         user.password = await bcrypt.hash(String(new_password), 10);
+        user.auth_version = (user.auth_version || 1) + 1;
         await user.save();
 
-        return res.status(200).json({ message: "Đổi mật khẩu thành công" });
+        const token = issueToken(user);
+
+        return res.status(200).json({
+            message: "Đổi mật khẩu thành công. Các phiên đăng nhập cũ đã được đăng xuất.",
+            token
+        });
     } catch (error) {
         console.error("Change Password Error:", error);
         return res.status(500).json({ message: "Lỗi máy chủ nội bộ" });

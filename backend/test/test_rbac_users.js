@@ -107,6 +107,20 @@ test('RBAC 4 vai trò, mã nhân viên duy nhất/bất biến và bảo mật t
         });
         assert.equal(missingCode.status, 400);
 
+        // Chặn tạo thêm Quản trị viên -> 403
+        const createAdminAttempt = await apiFetch(baseUrl, '/api/admin/users', {
+            method: 'POST',
+            token: adminToken,
+            body: {
+                staff_code: `ADM${suffix}`,
+                full_name: 'Fake Admin',
+                email: `fake_adm_${suffix}@bookstore.test`,
+                password: 'Password1!',
+                role: 'admin'
+            }
+        });
+        assert.equal(createAdminAttempt.status, 403);
+
         // Tạo Quản lý cửa hàng hợp lệ
         const createMgr = await apiFetch(baseUrl, '/api/admin/users', {
             method: 'POST',
@@ -156,6 +170,12 @@ test('RBAC 4 vai trò, mã nhân viên duy nhất/bất biến và bảo mật t
         assert.equal(createWh.status, 201);
         warehouseId = createWh.data.user.user_id;
         createdUserIds.push(warehouseId);
+
+        // Danh sách nhân viên (?group=staff) chỉ gồm manager và warehouse_staff, không chứa admin hay customer
+        const staffList = await apiFetch(baseUrl, '/api/admin/users?group=staff', { token: adminToken });
+        assert.equal(staffList.status, 200);
+        assert.ok(staffList.data.users.length >= 2);
+        assert.ok(staffList.data.users.every(u => ['manager', 'warehouse_staff'].includes(u.role)));
     });
 
     await t.test('2. Mã nhân viên bất biến ở cả tầng API và Trigger PostgreSQL', async () => {
@@ -261,6 +281,24 @@ test('RBAC 4 vai trò, mã nhân viên duy nhất/bất biến và bảo mật t
 
         const whVouchers = await apiFetch(baseUrl, '/api/admin/vouchers', { token: warehouseToken });
         assert.equal(whVouchers.status, 403);
+
+        // Dashboard kinh doanh: Admin & Manager xem được (200), Nhân viên kho bị chặn (403)
+        const adminDashboard = await apiFetch(baseUrl, '/api/admin/dashboard?range=7d', { token: adminToken });
+        assert.equal(adminDashboard.status, 200);
+        assert.equal(adminDashboard.data.revenue_series.length, 7);
+        assert.equal(typeof adminDashboard.data.kpis.active_staff_count, 'number');
+        assert.equal(typeof adminDashboard.data.kpis.import_cost, 'number');
+        assert.equal(typeof adminDashboard.data.kpis.net_cashflow, 'number');
+        assert.equal(typeof adminDashboard.data.revenue_series[0].import_cost, 'number');
+        assert.ok(Array.isArray(adminDashboard.data.recent_imports));
+
+        const mgrDashboard = await apiFetch(baseUrl, '/api/admin/dashboard?range=30d', { token: managerToken });
+        assert.equal(mgrDashboard.status, 200);
+        assert.equal(mgrDashboard.data.revenue_series.length, 30);
+        assert.equal(mgrDashboard.data.kpis.active_staff_count, null);
+
+        const whDashboard = await apiFetch(baseUrl, '/api/admin/dashboard', { token: warehouseToken });
+        assert.equal(whDashboard.status, 403);
     });
 
     await t.test('5. Phân quyền Phiếu kho: NV kho không được auto_complete/duyệt, chỉ hủy phiếu của mình, Manager duyệt được', async () => {
@@ -340,7 +378,68 @@ test('RBAC 4 vai trò, mã nhân viên duy nhất/bất biến và bảo mật t
         assert.equal(mgrCancel.status, 200);
     });
 
-    await t.test('6. Chống tự khóa/tự hạ quyền & Thu hồi JWT tức thì khi đổi vai trò hoặc khóa tài khoản', async () => {
+    await t.test('6. Hồ sơ cá nhân nội bộ: /api/auth/me, khóa email ở /api/auth/profile và thu hồi phiên cũ khi đổi mật khẩu', async () => {
+        // GET /api/auth/me trả về đầy đủ staff_code, department, permissions cho manager và không chứa dữ liệu khách hàng
+        const mgrMe = await apiFetch(baseUrl, '/api/auth/me', { token: managerToken });
+        assert.equal(mgrMe.status, 200);
+        assert.equal(mgrMe.data.user.staff_code, mgrCode);
+        assert.equal(mgrMe.data.user.department, 'Cửa hàng trung tâm');
+        assert.ok(Array.isArray(mgrMe.data.user.permissions));
+        assert.equal(mgrMe.data.vouchers, undefined);
+
+        // Chặn tự đổi email đối với cả admin và manager (403)
+        const adminChangeEmail = await apiFetch(baseUrl, '/api/auth/profile', {
+            method: 'PUT',
+            token: adminToken,
+            body: { full_name: 'RBAC Root Admin', email: `other_${suffix}@bookstore.test` }
+        });
+        assert.equal(adminChangeEmail.status, 403);
+
+        const mgrChangeEmail = await apiFetch(baseUrl, '/api/auth/profile', {
+            method: 'PUT',
+            token: managerToken,
+            body: { full_name: 'Nguyễn Quản Lý', email: `other_mgr_${suffix}@bookstore.test` }
+        });
+        assert.equal(mgrChangeEmail.status, 403);
+
+        // Cập nhật họ tên & SĐT thành công và giữ nguyên staff_code, permissions
+        const mgrUpdateProfile = await apiFetch(baseUrl, '/api/auth/profile', {
+            method: 'PUT',
+            token: managerToken,
+            body: { full_name: 'Nguyễn Quản Lý Đã Sửa', phone: '0912345678' }
+        });
+        assert.equal(mgrUpdateProfile.status, 200);
+        assert.equal(mgrUpdateProfile.data.user.full_name, 'Nguyễn Quản Lý Đã Sửa');
+        assert.equal(mgrUpdateProfile.data.user.staff_code, mgrCode);
+        assert.ok(mgrUpdateProfile.data.user.permissions.includes('books.manage'));
+
+        // Đổi mật khẩu trùng mật khẩu cũ -> 400
+        const samePass = await apiFetch(baseUrl, '/api/auth/password', {
+            method: 'PUT',
+            token: managerToken,
+            body: { current_password: 'Password1!', new_password: 'Password1!' }
+        });
+        assert.equal(samePass.status, 400);
+
+        // Đổi mật khẩu mới thành công -> token cũ bị thu hồi (401), token mới hoạt động (200)
+        const oldManagerToken = managerToken;
+        const changePass = await apiFetch(baseUrl, '/api/auth/password', {
+            method: 'PUT',
+            token: oldManagerToken,
+            body: { current_password: 'Password1!', new_password: 'NewPassword2!' }
+        });
+        assert.equal(changePass.status, 200);
+        assert.ok(changePass.data.token);
+        managerToken = changePass.data.token;
+
+        const oldTokenMe = await apiFetch(baseUrl, '/api/auth/me', { token: oldManagerToken });
+        assert.equal(oldTokenMe.status, 401);
+
+        const newTokenMe = await apiFetch(baseUrl, '/api/auth/me', { token: managerToken });
+        assert.equal(newTokenMe.status, 200);
+    });
+
+    await t.test('7. Chống tự khóa/tự hạ quyền & Thu hồi JWT tức thì khi đổi vai trò hoặc khóa tài khoản', async () => {
         // Admin không được tự khóa hoặc tự hạ quyền chính mình
         const selfLock = await apiFetch(baseUrl, `/api/admin/users/${rootAdmin.user_id}/status`, {
             method: 'PATCH',
@@ -355,6 +454,14 @@ test('RBAC 4 vai trò, mã nhân viên duy nhất/bất biến và bảo mật t
             body: { role: 'manager', reason: 'Tự hạ quyền' }
         });
         assert.equal(selfDemote.status, 403);
+
+        // Không được nâng quyền nhân viên lên Quản trị viên (admin) -> 403
+        const promoteToAdmin = await apiFetch(baseUrl, `/api/admin/users/${warehouseId}/role`, {
+            method: 'PATCH',
+            token: adminToken,
+            body: { role: 'admin', reason: 'Thử nâng lên quản trị viên' }
+        });
+        assert.equal(promoteToAdmin.status, 403);
 
         // Không được đổi vai trò khách hàng thành nhân viên
         const promoteCustomer = await apiFetch(baseUrl, `/api/admin/users/${sampleCustomer.user_id}/role`, {

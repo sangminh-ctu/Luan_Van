@@ -1,38 +1,665 @@
 <template>
   <div class="container-fluid py-2">
-    <!-- Tiêu đề trang -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <h3 class="fw-bold mb-0 text-dark" style="font-size: 1.5rem;">Tổng quan hệ thống</h3>
-      <div class="text-muted small">
-        <i class="bi bi-calendar3 me-1"></i> {{ currentDate }}
+    <!-- Header & Bộ lọc thời gian -->
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Tổng quan kinh doanh</h1>
+        <p class="text-secondary small mb-0">
+          <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ currentDate }}
+        </p>
       </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm shadow-sm" role="group" aria-label="Chọn khoảng thời gian">
+          <button
+            v-for="item in rangeOptions"
+            :key="item.value"
+            type="button"
+            class="btn fw-semibold"
+            :class="selectedRange === item.value ? 'btn-primary' : 'btn-white bg-white border text-secondary'"
+            :disabled="loading"
+            @click="changeRange(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary shadow-sm"
+          :disabled="loading"
+          @click="loadDashboard"
+        >
+          <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Làm mới
+        </button>
+      </div>
+    </header>
+
+    <div v-if="loading && !data" class="text-center text-secondary py-5" role="status">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div>Đang tổng hợp dữ liệu kinh doanh…</div>
     </div>
-    
-    <!-- Nội dung trống (Placeholder) -->
-    <div class="row">
-      <div class="col-12">
-        <div class="card border-0 shadow-sm rounded-4 text-center py-5" style="background-color: #f8fbff; border-top: 4px solid #0d6efd !important;">
-          <div class="card-body py-5">
-            <img src="https://cdni.iconscout.com/illustration/premium/thumb/empty-state-2130362-1800926.png" alt="Empty Dashboard" class="mb-4 opacity-75" style="max-height: 200px; object-fit: contain;">
-            <h4 class="fw-bold text-dark mb-2">Dashboard đang trống</h4>
-            <p class="text-secondary mx-auto" style="max-width: 500px;">
-              Chào mừng bạn đến với trang quản trị BookStore AI.
-            </p>
-            <button class="btn btn-primary mt-3 px-4 shadow-sm" style="border-radius: 8px;">
-              <i class="bi bi-plus-circle me-2"></i>Thêm widget mới
-            </button>
-          </div>
+
+    <div
+      v-else-if="error"
+      class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2"
+      role="alert"
+    >
+      <span>{{ error }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" @click="loadDashboard">Thử lại</button>
+    </div>
+
+    <template v-else-if="data">
+      <!-- Hàng 1: 3 thẻ KPI Tài chính (Thu - Chi - Dòng tiền) -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4">
+          <StatCard
+            title="Doanh thu trong kỳ"
+            :value="formatCurrency(data.kpis.revenue)"
+            icon="bi-cash-stack"
+            tone="success"
+            :trend="data.kpis.revenue_growth_percent"
+            subtitle="So với kỳ trước"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <StatCard
+            title="Chi nhập kho trong kỳ"
+            :value="formatCurrency(data.kpis.import_cost)"
+            icon="bi-truck"
+            tone="danger"
+            :trend="data.kpis.import_cost_growth_percent"
+            :subtitle="`${data.kpis.completed_imports_count} phiếu nhập đã hoàn tất`"
+            to="/admin/stock-receipts"
+            link-label="Phiếu kho"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <StatCard
+            title="Chênh lệch Thu – Chi"
+            :value="formatSignedCurrency(data.kpis.net_cashflow)"
+            icon="bi-wallet2"
+            :tone="data.kpis.net_cashflow >= 0 ? 'primary' : 'warning'"
+            subtitle="Doanh thu thực thu trừ chi nhập kho"
+          />
         </div>
       </div>
-    </div>
+
+      <!-- Hàng 2: 3 thẻ KPI Vận hành -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+          <StatCard
+            title="Đơn hàng trong kỳ"
+            :value="formatNumber(data.kpis.orders_count)"
+            icon="bi-bag-check"
+            tone="primary"
+            :trend="data.kpis.orders_growth_percent"
+            :subtitle="`${data.kpis.pending_orders_count} đơn chờ xác nhận`"
+            to="/admin/orders"
+            link-label="Xử lý"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <StatCard
+            title="Cảnh báo tồn kho"
+            :value="`${lowAndOutCount} đầu sách`"
+            icon="bi-exclamation-triangle"
+            :tone="lowAndOutCount > 0 ? 'warning' : 'success'"
+            :subtitle="`${data.kpis.pending_receipts_count} phiếu nhập chờ duyệt`"
+            to="/admin/stock-receipts"
+            link-label="Duyệt"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <StatCard
+            title="Khách hàng mới"
+            :value="formatNumber(data.kpis.new_customers_count)"
+            icon="bi-people"
+            tone="info"
+            :subtitle="customerSubtitle"
+            to="/admin/users/customers"
+          />
+        </div>
+      </div>
+
+      <!-- Hàng 3: Biểu đồ Doanh thu, Chi nhập kho & Cơ cấu trạng thái đơn hàng -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-8">
+          <section class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 p-lg-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h2 class="h6 fw-bold text-dark mb-0">Biểu đồ doanh thu, chi nhập kho &amp; số đơn</h2>
+                  <small class="text-secondary">
+                    Doanh thu theo ngày giao, chi nhập kho theo ngày duyệt phiếu, số đơn theo ngày đặt ({{ currentRangeLabel }})
+                  </small>
+                </div>
+                <span v-if="loading" class="spinner-border spinner-border-sm text-primary" role="status"></span>
+              </div>
+              <div style="height: 310px; position: relative;">
+                <canvas ref="revenueCanvas"></canvas>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="col-12 col-xl-4">
+          <section class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 p-lg-4 d-flex flex-column">
+              <h2 class="h6 fw-bold text-dark mb-1">Trạng thái đơn hàng</h2>
+              <small class="text-secondary mb-3">Phân bổ đơn hàng trong {{ currentRangeLabel.toLowerCase() }}</small>
+
+              <div v-if="totalStatusOrders === 0" class="text-center text-secondary my-auto py-4 small">
+                Chưa có đơn hàng nào trong khoảng thời gian này.
+              </div>
+              <template v-else>
+                <div style="height: 210px; position: relative;" class="mb-3">
+                  <canvas ref="statusCanvas"></canvas>
+                </div>
+                <div class="d-flex flex-column gap-2 small mt-auto">
+                  <div
+                    v-for="item in statusLegendItems"
+                    :key="item.key"
+                    class="d-flex justify-content-between align-items-center"
+                  >
+                    <span class="d-flex align-items-center gap-2 text-secondary">
+                      <span
+                        class="rounded-circle d-inline-block"
+                        :style="{ width: '10px', height: '10px', backgroundColor: item.color }"
+                      ></span>
+                      {{ item.label }}
+                    </span>
+                    <span class="fw-semibold text-dark">{{ item.count }}</span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Hàng 3: Đơn hàng gần đây & Top sách / Cảnh báo tồn kho -->
+      <div class="row g-3">
+        <div class="col-12 col-xl-7">
+          <section class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 p-lg-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold text-dark mb-0">Đơn hàng gần đây</h2>
+                <RouterLink to="/admin/orders" class="small fw-semibold text-decoration-none">
+                  Xem tất cả <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                </RouterLink>
+              </div>
+
+              <div v-if="!data.recent_orders.length" class="text-center text-secondary py-4 small">
+                Chưa có đơn hàng nào.
+              </div>
+              <div v-else class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Mã đơn</th>
+                      <th scope="col">Khách hàng</th>
+                      <th scope="col" class="text-end">Tổng tiền</th>
+                      <th scope="col">Trạng thái</th>
+                      <th scope="col" class="text-nowrap">Ngày đặt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="order in data.recent_orders" :key="order.order_id">
+                      <td class="fw-semibold text-nowrap">
+                        <RouterLink
+                          :to="`/admin/orders/${order.order_id}`"
+                          class="text-decoration-none font-monospace"
+                        >
+                          {{ order.order_code }}
+                        </RouterLink>
+                      </td>
+                      <td>{{ order.customer_name || 'Khách hàng' }}</td>
+                      <td class="text-end fw-semibold text-nowrap">{{ formatCurrency(order.total_amount) }}</td>
+                      <td class="text-nowrap">
+                        <span class="badge rounded-pill" :class="orderStatusBadge(order.order_status)">
+                          {{ orderStatusLabel(order.order_status) }}
+                        </span>
+                      </td>
+                      <td class="text-secondary text-nowrap">{{ formatUserDate(order.order_date) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="col-12 col-xl-5">
+          <section class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-bottom px-3 px-lg-4 pt-3 pb-0 rounded-top-4">
+              <ul class="nav nav-tabs card-header-tabs small" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button
+                    type="button"
+                    class="nav-link fw-semibold"
+                    :class="{ active: sideTab === 'top_books' }"
+                    @click="sideTab = 'top_books'"
+                  >
+                    <i class="bi bi-trophy me-1 text-warning"></i>Top sách bán chạy
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    type="button"
+                    class="nav-link fw-semibold"
+                    :class="{ active: sideTab === 'low_stock' }"
+                    @click="sideTab = 'low_stock'"
+                  >
+                    <i class="bi bi-box-seam me-1 text-danger"></i>Sắp hết hàng
+                    <span v-if="lowAndOutCount > 0" class="badge bg-danger rounded-pill ms-1">
+                      {{ lowAndOutCount }}
+                    </span>
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button
+                    type="button"
+                    class="nav-link fw-semibold"
+                    :class="{ active: sideTab === 'imports' }"
+                    @click="sideTab = 'imports'"
+                  >
+                    <i class="bi bi-receipt me-1 text-primary"></i>Chi nhập kho
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card-body p-3 p-lg-4">
+              <!-- Tab Top sách bán chạy -->
+              <template v-if="sideTab === 'top_books'">
+                <div v-if="!data.top_books.length" class="text-center text-secondary py-4 small">
+                  Chưa có dữ liệu sách bán ra trong kỳ này.
+                </div>
+                <div v-else class="list-group list-group-flush">
+                  <div
+                    v-for="(book, idx) in data.top_books"
+                    :key="book.book_id"
+                    class="list-group-item px-0 py-2 d-flex justify-content-between align-items-start gap-2"
+                  >
+                    <div class="d-flex align-items-start gap-2 overflow-hidden">
+                      <span
+                        class="badge rounded-pill mt-1 flex-shrink-0"
+                        :class="idx === 0 ? 'bg-warning text-dark' : 'bg-light text-secondary border'"
+                      >
+                        #{{ idx + 1 }}
+                      </span>
+                      <div class="overflow-hidden">
+                        <div class="fw-semibold text-dark text-truncate" :title="book.title">
+                          {{ book.title }}
+                        </div>
+                        <div class="small text-secondary">
+                          Đã bán <strong>{{ book.units_sold }}</strong> cuốn · Tồn: {{ book.stock_quantity }}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="fw-semibold text-success small text-nowrap">
+                      {{ formatCurrency(book.revenue) }}
+                    </span>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Tab Sách sắp hết hàng -->
+              <template v-else-if="sideTab === 'low_stock'">
+                <div v-if="!data.low_stock_books.length" class="text-center text-success py-4 small">
+                  <i class="bi bi-check-circle-fill me-1"></i>Tất cả đầu sách đang có tồn kho ổn định.
+                </div>
+                <template v-else>
+                  <div class="list-group list-group-flush mb-3">
+                    <div
+                      v-for="book in data.low_stock_books"
+                      :key="book.book_id"
+                      class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-2"
+                    >
+                      <div class="overflow-hidden">
+                        <div class="fw-semibold text-dark text-truncate" :title="book.title">
+                          {{ book.title }}
+                        </div>
+                        <div class="small text-secondary">{{ formatCurrency(book.price) }}</div>
+                      </div>
+                      <span
+                        class="badge rounded-pill text-nowrap"
+                        :class="book.stock_quantity === 0 ? 'text-bg-danger' : 'text-bg-warning'"
+                      >
+                        {{ book.stock_quantity === 0 ? 'Hết hàng' : `Còn ${book.stock_quantity}` }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="text-end">
+                    <RouterLink to="/admin/inventory" class="btn btn-sm btn-outline-primary">
+                      Kiểm tra tồn kho <i class="bi bi-arrow-right-short"></i>
+                    </RouterLink>
+                  </div>
+                </template>
+              </template>
+
+              <!-- Tab Phiếu nhập kho đã chi -->
+              <template v-else>
+                <div v-if="!data.recent_imports?.length" class="text-center text-secondary py-4 small">
+                  Chưa có phiếu nhập kho nào hoàn tất.
+                </div>
+                <template v-else>
+                  <div class="list-group list-group-flush mb-3">
+                    <div
+                      v-for="receipt in data.recent_imports"
+                      :key="receipt.receipt_id"
+                      class="list-group-item px-0 py-2 d-flex justify-content-between align-items-start gap-2"
+                    >
+                      <div class="overflow-hidden">
+                        <div class="fw-semibold text-dark font-monospace small">{{ receipt.receipt_code }}</div>
+                        <div class="small text-secondary text-truncate" :title="receipt.supplier_name">
+                          {{ receipt.supplier_name }} · {{ formatUserDate(receipt.completed_at) }}
+                        </div>
+                      </div>
+                      <span class="fw-semibold text-danger small text-nowrap">
+                        -{{ formatCurrency(receipt.total_cost) }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="text-end">
+                    <RouterLink to="/admin/stock-receipts" class="btn btn-sm btn-outline-primary">
+                      Xem tất cả phiếu kho <i class="bi bi-arrow-right-short"></i>
+                    </RouterLink>
+                  </div>
+                </template>
+              </template>
+            </div>
+          </section>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart,
+  DoughnutController,
+  Filler,
+  Legend,
+  LinearScale,
+  LineController,
+  LineElement,
+  PointElement,
+  Tooltip,
+} from 'chart.js'
+import StatCard from '@/components/admin/StatCard.vue'
+import { dashboardService } from '@/services/adminService'
+import { formatUserDate } from '@/utils/adminUsers'
 
-const currentDate = computed(() => {
-  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-  return new Date().toLocaleDateString('vi-VN', options);
-});
+Chart.register(
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  DoughnutController,
+  Filler,
+  Legend,
+  LinearScale,
+  LineController,
+  LineElement,
+  PointElement,
+  Tooltip
+)
+
+const rangeOptions = [
+  { value: '7d', label: '7 ngày' },
+  { value: '30d', label: '30 ngày' },
+  { value: 'month', label: 'Tháng này' },
+  { value: 'year', label: 'Năm nay' },
+]
+
+const STATUS_META = [
+  { key: 'processing', label: 'Chờ xác nhận', color: '#f59e0b', badge: 'text-bg-warning' },
+  { key: 'confirmed', label: 'Đã xác nhận', color: '#0ea5e9', badge: 'text-bg-info' },
+  { key: 'shipping', label: 'Đang giao', color: '#6366f1', badge: 'text-bg-primary' },
+  { key: 'delivered', label: 'Đã giao', color: '#10b981', badge: 'text-bg-success' },
+  { key: 'cancelled', label: 'Đã hủy', color: '#ef4444', badge: 'text-bg-danger' },
+]
+
+const selectedRange = ref('7d')
+const sideTab = ref('top_books')
+const loading = ref(true)
+const error = ref('')
+const data = ref(null)
+
+const revenueCanvas = ref(null)
+const statusCanvas = ref(null)
+let revenueChart = null
+let statusChart = null
+let activeController = null
+
+const currentDate = computed(() =>
+  new Date().toLocaleDateString('vi-VN', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+)
+
+const currentRangeLabel = computed(
+  () => rangeOptions.find((item) => item.value === selectedRange.value)?.label || '7 ngày'
+)
+
+const lowAndOutCount = computed(
+  () => (data.value?.kpis?.low_stock_count || 0) + (data.value?.kpis?.out_of_stock_count || 0)
+)
+
+const customerSubtitle = computed(() => {
+  const total = formatNumber(data.value?.kpis?.total_customers_count || 0)
+  const staff = data.value?.kpis?.active_staff_count
+  return staff !== null && staff !== undefined
+    ? `Tổng ${total} KH · ${staff} nhân sự`
+    : `Tổng ${total} khách hàng`
+})
+
+const statusLegendItems = computed(() => {
+  const breakdown = data.value?.order_status_breakdown || {}
+  return STATUS_META.map((item) => ({
+    ...item,
+    count: breakdown[item.key] || 0,
+  }))
+})
+
+const totalStatusOrders = computed(() =>
+  statusLegendItems.value.reduce((sum, item) => sum + item.count, 0)
+)
+
+const currencyFormatter = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+})
+
+const numberFormatter = new Intl.NumberFormat('vi-VN')
+
+function formatCurrency(val) {
+  return currencyFormatter.format(Number(val || 0))
+}
+
+function formatSignedCurrency(val) {
+  const num = Number(val || 0)
+  if (num > 0) return `+${currencyFormatter.format(num)}`
+  return currencyFormatter.format(num)
+}
+
+function formatNumber(val) {
+  return numberFormatter.format(Number(val || 0))
+}
+
+function orderStatusLabel(status) {
+  return STATUS_META.find((s) => s.key === status)?.label || status
+}
+
+function orderStatusBadge(status) {
+  return STATUS_META.find((s) => s.key === status)?.badge || 'text-bg-secondary'
+}
+
+function destroyCharts() {
+  if (revenueChart) {
+    revenueChart.destroy()
+    revenueChart = null
+  }
+  if (statusChart) {
+    statusChart.destroy()
+    statusChart = null
+  }
+}
+
+function renderCharts() {
+  destroyCharts()
+  if (!data.value) return
+
+  if (revenueCanvas.value) {
+    const series = data.value.revenue_series || []
+    revenueChart = new Chart(revenueCanvas.value, {
+      type: 'bar',
+      data: {
+        labels: series.map((item) => item.label),
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Doanh thu (VNĐ)',
+            data: series.map((item) => item.revenue),
+            backgroundColor: 'rgba(13, 110, 253, 0.78)',
+            borderRadius: 6,
+            maxBarThickness: 26,
+            yAxisID: 'y',
+          },
+          {
+            type: 'bar',
+            label: 'Chi nhập kho (VNĐ)',
+            data: series.map((item) => item.import_cost),
+            backgroundColor: 'rgba(249, 115, 22, 0.78)',
+            borderRadius: 6,
+            maxBarThickness: 26,
+            yAxisID: 'y',
+          },
+          {
+            type: 'line',
+            label: 'Số đơn hàng',
+            data: series.map((item) => item.order_count),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            tension: 0.35,
+            pointRadius: 3,
+            yAxisID: 'y1',
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label(ctx) {
+                if (ctx.datasetIndex === 0 || ctx.datasetIndex === 1) {
+                  return ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`
+                }
+                return ` ${ctx.dataset.label}: ${ctx.parsed.y} đơn`
+              },
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: {
+            position: 'left',
+            beginAtZero: true,
+            ticks: {
+              callback(val) {
+                if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}tr`
+                if (val >= 1_000) return `${Math.round(val / 1_000)}k`
+                return val
+              },
+            },
+          },
+          y1: {
+            position: 'right',
+            beginAtZero: true,
+            grid: { drawOnChartArea: false },
+            ticks: { precision: 0 },
+          },
+        },
+      },
+    })
+  }
+
+  if (statusCanvas.value && totalStatusOrders.value > 0) {
+    statusChart = new Chart(statusCanvas.value, {
+      type: 'doughnut',
+      data: {
+        labels: statusLegendItems.value.map((item) => item.label),
+        datasets: [
+          {
+            data: statusLegendItems.value.map((item) => item.count),
+            backgroundColor: statusLegendItems.value.map((item) => item.color),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '66%',
+        plugins: {
+          legend: { display: false },
+        },
+      },
+    })
+  }
+}
+
+async function loadDashboard() {
+  activeController?.abort()
+  activeController = new AbortController()
+  loading.value = true
+  error.value = ''
+  try {
+    const result = await dashboardService.getOverview(
+      { range: selectedRange.value },
+      activeController.signal
+    )
+    if (activeController.signal.aborted) return
+    data.value = result
+    await nextTick()
+    renderCharts()
+  } catch (cause) {
+    if (!activeController.signal.aborted) {
+      error.value = cause.response?.data?.message || 'Không thể tải dữ liệu tổng quan.'
+    }
+  } finally {
+    if (!activeController.signal.aborted) {
+      loading.value = false
+    }
+  }
+}
+
+function changeRange(range) {
+  if (selectedRange.value === range) return
+  selectedRange.value = range
+  loadDashboard()
+}
+
+onMounted(loadDashboard)
+onBeforeUnmount(() => {
+  activeController?.abort()
+  destroyCharts()
+})
 </script>

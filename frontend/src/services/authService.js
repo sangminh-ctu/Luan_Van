@@ -12,6 +12,18 @@ const authService = {
     async adminLogin(data) {
         const response = await api.post('/auth/admin/login', data);
         return response.data;
+    },
+    async getMe(signal) {
+        const response = await api.get('/auth/me', { signal });
+        return response.data;
+    },
+    async updateProfile(data) {
+        const response = await api.put('/auth/profile', data);
+        return response.data;
+    },
+    async changePassword(data) {
+        const response = await api.put('/auth/password', data);
+        return response.data;
     }
 };
 

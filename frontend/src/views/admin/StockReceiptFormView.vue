@@ -117,7 +117,7 @@
                         class="form-control shadow-none" 
                         v-model.number="item.unit_cost" 
                         required
-                        placeholder="0"
+                        placeholder="Nhập đơn giá..."
                       >
                     </div>
                   </div>
@@ -338,7 +338,7 @@ const form = reactive({
   supplier_id: '',
   note: '',
   details: [
-    { book_id: '', quantity: 1, unit_cost: 0, searchKeyword: '', showDropdown: false, current_stock: 0 }
+    { book_id: '', quantity: 1, unit_cost: '', searchKeyword: '', showDropdown: false, current_stock: 0 }
   ]
 })
 
@@ -429,10 +429,6 @@ const selectBook = (item, book) => {
   item.searchKeyword = book.title
   item.current_stock = book.inventory?.stock_quantity || 0
   item.showDropdown = false
-  // Gợi ý giá nhập từ giá niêm yết (nếu chưa nhập)
-  if (form.type === 'import' && (!item.unit_cost || item.unit_cost === 0)) {
-    item.unit_cost = Math.round(Number(book.price) * 0.7) // Gợi ý giá nhập ~70% giá bán
-  }
 }
 
 const clearBookSelection = (item) => {
@@ -446,7 +442,7 @@ const addBookRow = () => {
   form.details.push({
     book_id: '',
     quantity: 1,
-    unit_cost: 0,
+    unit_cost: '',
     searchKeyword: '',
     showDropdown: false,
     current_stock: 0
@@ -483,6 +479,10 @@ const handleSubmit = async (autoCompleteFlag) => {
       alertMsg.value = 'Số lượng sách phải lớn hơn 0!'
       return
     }
+    if (item.unit_cost === '' || item.unit_cost === null || Number.isNaN(Number(item.unit_cost)) || Number(item.unit_cost) < 0) {
+      alertMsg.value = 'Vui lòng nhập đơn giá nhập hợp lệ (≥ 0) cho tất cả các cuốn sách!'
+      return
+    }
   }
 
   if (!form.supplier_id) {
@@ -501,7 +501,7 @@ const handleSubmit = async (autoCompleteFlag) => {
       details: validDetails.map(d => ({
         book_id: d.book_id,
         quantity: d.quantity,
-        unit_cost: d.unit_cost
+        unit_cost: Number(d.unit_cost)
       })),
       auto_complete: autoCompleteFlag
     }

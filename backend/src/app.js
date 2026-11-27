@@ -41,6 +41,7 @@ app.use('/api/membership', require('./routes/customer/membership.routes'));
 app.use('/api/flash-sales', require('./routes/customer/flash-sale.routes'));
 
 // Admin Routes (Phân quyền theo ma trận RBAC)
+app.use('/api/admin/dashboard', verifyToken, requirePermission('dashboard.view'), require('./routes/admin/dashboard.routes'));
 app.use('/api/admin/chat-knowledge', verifyToken, requirePermission('system.config'), require('./services/customer/chat/knowledge').router);
 app.use('/api/admin/site-config', verifyToken, requirePermission('system.config'), require('./routes/admin/site-config.routes'));
 app.use('/api/admin/flash-sales', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/flash-sale.routes'));
