@@ -303,6 +303,7 @@ import { useCartStore } from '@/stores/cartStore';
 import { useCategoryStore } from '@/stores/categoryStore';
 
 import FlashSaleSection from '@/components/customer/FlashSaleSection.vue';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import HomeSpotlightSection from '@/components/customer/HomeSpotlightSection.vue';
 import HomeBookShelf from '@/components/customer/HomeBookShelf.vue';
 import limitedIcon from '@/assets/images/logo/Icon_SachGioihan_64x64.webp';
@@ -335,20 +336,23 @@ const toastSuccess = ref(true);
 let toastTimer;
 
 // Tải độc lập để lỗi ở một khu vực không chặn phần còn lại.
-const fetchHomeData = async () => {
+const fetchHomeData = async ({ silent = false } = {}) => {
   await Promise.allSettled([
     categoryStore.fetchCategories().then(() => {
       categoriesList.value = categoryStore.categoryTree;
     }),
-updateBestSellers(),
+    updateBestSellers({ silent }),
   ]);
 };
-async function updateBestSellers() {
+useRealtimeSync(['catalog.updated', 'flash_sale.updated'], () => fetchHomeData({ silent: true }));
+async function updateBestSellers({ silent = false } = {}) {
   const id = ++bestSellerRequest;
-  bestSellerLoading.value = true;
-  bestSellerError.value = '';
-  selectedTopBook.value = null;
-  topBooksList.value = [];
+  if (!silent) {
+    bestSellerLoading.value = true;
+    bestSellerError.value = '';
+    selectedTopBook.value = null;
+    topBooksList.value = [];
+  }
   try {
     const query = { only_sold: true, sort: 'featured', limit: 10 };
     if (bestSellerCategory.value) query.category_id = bestSellerCategory.value;

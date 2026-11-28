@@ -218,6 +218,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 import { inventoryService, categoryService } from '@/services/adminService'
 
 const inventoryList = ref([])
@@ -256,10 +257,12 @@ const fetchCategories = async () => {
   }
 }
 
-const fetchInventory = async () => {
+const fetchInventory = async ({ silent = false } = {}) => {
   try {
-    isLoading.value = true
-    alertMsg.value = ''
+    if (!silent) {
+      isLoading.value = true
+      alertMsg.value = ''
+    }
     const res = await inventoryService.getInventory({ ...filters })
     inventoryList.value = res.inventory
     pagination.total = res.pagination.total
@@ -269,11 +272,15 @@ const fetchInventory = async () => {
     // Gán thống kê
     Object.assign(stats, res.stats)
   } catch (error) {
-    alertMsg.value = 'Lỗi tải danh sách tồn kho: ' + (error.response?.data?.message || error.message)
+    if (!silent) {
+      alertMsg.value = 'Lỗi tải danh sách tồn kho: ' + (error.response?.data?.message || error.message)
+    }
   } finally {
-    isLoading.value = false
+    if (!silent) isLoading.value = false
   }
 }
+
+useRealtimeSync(['admin.inventory.updated'], () => fetchInventory({ silent: true }))
 
 const handleSearch = () => {
   filters.page = 1

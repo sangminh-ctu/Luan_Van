@@ -67,17 +67,12 @@
             <div v-if="turn.reply || turn.books?.length" class="bot-row">
               <img :src="chatImage" alt="" class="msg-avatar" />
               <div class="bot-group">
-                <p v-if="turn.reply" class="bot-bubble">
+                <div v-if="turn.reply" class="bot-bubble">
                   <span v-if="turn.replySource === 'fallback'" class="fallback-tag">
                     Tra cứu danh mục tự động
                   </span>
-                  <span class="chat-reply-text">{{ turn.reply }}</span>
-                </p>
-                <ul v-if="turn.sources?.length" class="list-unstyled small text-secondary mb-2">
-                  <li v-for="source in turn.sources" :key="source.id + ':' + source.section">
-                    Nguồn {{ source.name }} (phiên bản {{ source.version }})<template v-if="source.section"> · {{ source.section }}</template>
-                  </li>
-                </ul>
+                  <div class="chat-reply-text" v-html="renderSafeMarkdown(turn.reply)"></div>
+                </div>
                 <ul v-if="turn.books?.length" class="book-list">
                   <li v-for="book in turn.books" :key="book.id" class="book-card">
                     <div class="book-card-main">
@@ -201,6 +196,7 @@ import { RouterLink } from 'vue-router'
 import chatImage from '../../assets/images/logo/imgchat.jpg'
 import { useBookChat } from './useBookChat'
 import { formatImageUrl } from '../../utils/imageHelper'
+import { renderSafeMarkdown } from '../../utils/safeMarkdown'
 
 const open = ref(false)
 const transcript = ref(null)
@@ -478,10 +474,41 @@ function stockLabel(status) {
 }
 
 .chat-reply-text {
-  white-space: pre-line;
+  white-space: normal;
+  word-break: break-word;
 }
 
-.bot-bubble .fallback-tag + span {
+.chat-reply-text :deep(p) {
+  margin: 0 0 0.45rem;
+}
+
+.chat-reply-text :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.chat-reply-text :deep(.chat-md-list) {
+  margin: 0.25rem 0 0.45rem;
+  padding-left: 1.15rem;
+}
+
+.chat-reply-text :deep(.chat-md-list:last-child) {
+  margin-bottom: 0;
+}
+
+.chat-reply-text :deep(.chat-md-list li) {
+  margin-bottom: 0.22rem;
+}
+
+.chat-reply-text :deep(.chat-md-list li:last-child) {
+  margin-bottom: 0;
+}
+
+.chat-reply-text :deep(strong) {
+  font-weight: 600;
+  color: #111827;
+}
+
+.bot-bubble .fallback-tag + .chat-reply-text {
   display: block;
 }
 

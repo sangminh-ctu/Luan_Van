@@ -38,48 +38,54 @@
             <!-- Thông tin hạng thành viên -->
             <div class="text-center px-3 pb-3 border-bottom">
               <div
-                class="rounded-circle bg-secondary bg-opacity-10 border border-4 border-white shadow-sm d-inline-flex align-items-center justify-content-center mb-2"
-                style="width: 84px; height: 84px"
+                class="tier-emblem rounded-circle border border-4 border-white shadow-sm d-inline-flex align-items-center justify-content-center mb-2"
+                :class="`tier-emblem--${currentTierTheme.key}`"
               >
-                <i class="bi bi-award-fill fs-1 text-secondary"></i>
+                <i class="bi fs-1 text-white" :class="currentTierTheme.icon" aria-hidden="true"></i>
               </div>
-              <div class="fw-bold text-dark text-truncate mb-1" :title="profile.full_name">
+              <div
+                class="fw-bold text-dark fs-6 lh-sm text-truncate px-1 mb-2"
+                :title="profile.full_name"
+              >
                 {{ profile.full_name || 'Khách hàng' }}
               </div>
               <div class="mb-2">
                 <span
-                  class="badge rounded-pill text-bg-secondary bg-opacity-75 px-3 py-1 fw-medium"
+                  class="tier-pill badge rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm"
+                  :class="`tier-pill--${currentTierTheme.key}`"
                 >
-                  {{ memberTier.name }}
+                  <i class="bi" :class="currentTierTheme.icon" aria-hidden="true"></i>
+                  <span>{{ memberTier.name }}</span>
                 </span>
               </div>
               <div class="text-secondary small">
                 Chi tiêu xét hạng:
-                {{ membership ? formatCurrency(membership.eligible_spend) : '—' }}
+                <strong class="text-dark">{{ membership ? formatCurrency(membership.eligible_spend) : '—' }}</strong>
               </div>
-              <div v-if="memberTier.nextNeeded > 0" class="text-muted" style="font-size: 12px">
-                Mua thêm {{ formatCurrency(memberTier.nextNeeded) }} để lên hạng
-                {{ memberTier.nextName }}
+              <div v-if="memberTier.nextNeeded > 0" class="text-muted mt-1" style="font-size: 12px">
+                Mua thêm <strong>{{ formatCurrency(memberTier.nextNeeded) }}</strong> để lên hạng
+                <strong>{{ memberTier.nextName }}</strong>
               </div>
             </div>
 
-            <div v-if="membership" class="px-3 pb-3">
+            <div v-if="membership" class="px-3 pt-2 pb-3">
               <div
-                class="progress"
+                class="progress rounded-pill"
                 role="progressbar"
                 :aria-valuenow="membership.progress_percent"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-label="Tiến độ lên hạng"
-                style="height: 6px"
+                style="height: 7px"
               >
                 <div
-                  class="progress-bar bg-danger"
+                  class="progress-bar rounded-pill"
+                  :class="`tier-progress--${currentTierTheme.key}`"
                   :style="{ width: membership.progress_percent + '%' }"
                 ></div>
               </div>
-              <div v-if="!membership.next_tier" class="small text-success mt-2">
-                Bạn đã đạt hạng cao nhất.
+              <div v-if="!membership.next_tier" class="small text-success fw-semibold mt-2 text-center">
+                <i class="bi bi-stars me-1"></i>Bạn đã đạt hạng cao nhất!
               </div>
             </div>
             <!-- Menu điều hướng -->
@@ -127,7 +133,7 @@
                       Sổ địa chỉ
                     </button>
                   </li>
-                  <li class="nav-item">
+                  <li v-if="!isGoogleAccount" class="nav-item">
                     <button
                       type="button"
                       class="nav-link w-100 text-start py-2 border-0 bg-transparent small"
@@ -224,32 +230,37 @@
 
           <!-- Khối Banner Thành Viên & Thống kê Ưu đãi / Thành tích -->
           <div v-if="activeTab !== 'notifications'" class="card border-0 shadow-sm rounded-3 overflow-hidden mb-3">
-            <!-- Banner Linh vật & Nút Thành viên -->
-            <div class="member-banner position-relative py-4 text-center">
+            <!-- Banner Huy hiệu Hạng thành viên & Nút Thành viên -->
+            <div
+              class="member-banner position-relative py-4 px-3 text-center"
+              :class="`member-banner--${currentTierTheme.key}`"
+            >
               <button
                 type="button"
-                class="btn btn-sm bg-white shadow-sm rounded-3 px-3 py-1 fw-medium position-absolute top-0 end-0 m-3 text-secondary"
+                class="btn btn-sm bg-white shadow-sm rounded-pill px-3 py-1 fw-semibold position-absolute top-0 end-0 m-3 text-secondary"
                 @click="switchTab('benefits')"
               >
-                Thành viên <i class="bi bi-chevron-right small"></i>
+                Hạng thành viên <i class="bi bi-chevron-right small"></i>
               </button>
 
-              <!-- Biểu tượng Linh vật / Huy hiệu -->
+              <!-- Biểu tượng Huy hiệu theo hạng Bạc / Vàng / Kim Cương -->
               <div class="d-inline-flex flex-column align-items-center">
                 <div
-                  class="rounded-circle bg-danger text-white shadow d-flex flex-column align-items-center justify-content-center position-relative"
-                  style="width: 78px; height: 78px; border: 4px solid #fff"
+                  class="tier-emblem tier-emblem--lg rounded-circle border border-4 border-white shadow d-flex align-items-center justify-content-center mb-2"
+                  :class="`tier-emblem--${currentTierTheme.key}`"
                 >
-                  <i
-                    class="bi bi-Crown-fill bi-award-fill text-warning fs-5 position-absolute"
-                    style="top: -14px"
-                  ></i>
-                  <i class="bi bi-emoji-smile-fill fs-1"></i>
+                  <i class="bi fs-1 text-white" :class="currentTierTheme.icon" aria-hidden="true"></i>
                 </div>
-                <div
-                  class="bg-secondary bg-opacity-25 rounded-pill mt-1"
-                  style="width: 96px; height: 10px"
-                ></div>
+                <div class="fw-bold text-dark fs-5 mb-1">
+                  {{ profile.full_name || 'Khách hàng' }}
+                </div>
+                <span
+                  class="tier-pill badge rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm"
+                  :class="`tier-pill--${currentTierTheme.key}`"
+                >
+                  <i class="bi" :class="currentTierTheme.icon" aria-hidden="true"></i>
+                  <span>{{ memberTier.name }}</span>
+                </span>
               </div>
             </div>
 
@@ -386,7 +397,24 @@
               <div class="row mb-3 align-items-center">
                 <label class="col-sm-3 col-form-label text-secondary small">Email</label>
                 <div class="col-sm-7">
-                  <div class="input-group">
+                  <template v-if="isGoogleAccount">
+                    <div class="input-group">
+                      <input
+                        :value="profileForm.email"
+                        type="email"
+                        class="form-control bg-light text-secondary"
+                        disabled
+                        readonly
+                      />
+                      <span class="input-group-text bg-light text-secondary small">
+                        <i class="bi bi-google me-1" aria-hidden="true"></i>Google
+                      </span>
+                    </div>
+                    <div class="form-text text-secondary" style="font-size: 12px">
+                      <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Email được liên kết từ Google nên không thể thay đổi.
+                    </div>
+                  </template>
+                  <div v-else class="input-group">
                     <input
                       ref="emailInputRef"
                       v-model.trim="profileForm.email"
@@ -680,7 +708,7 @@
           </div>
 
           <!-- TAB 3: ĐỔI MẬT KHẨU -->
-          <div v-else-if="activeTab === 'password'" class="card border-0 shadow-sm rounded-3 p-4">
+          <div v-else-if="activeTab === 'password' && !isGoogleAccount" class="card border-0 shadow-sm rounded-3 p-4">
             <h5 class="fw-bold text-dark mb-4">Đổi mật khẩu</h5>
             <form @submit.prevent="submitPasswordChange">
               <div class="row mb-3 align-items-center">
@@ -815,23 +843,49 @@
             <div class="row g-3">
               <div v-for="tier in membershipTiers" :key="tier.tier_id" class="col-md-4">
                 <div
-                  class="border rounded-3 p-3 h-100"
-                  :class="{
-                    'border-danger bg-danger bg-opacity-10':
-                      membership?.current_tier.tier_id === tier.tier_id,
-                  }"
+                  class="tier-card rounded-4 p-3 h-100 d-flex flex-column justify-content-between"
+                  :class="[
+                    `tier-card--${getTierTheme(tier.tier_name).key}`,
+                    {
+                      'tier-card--active shadow-sm':
+                        membership?.current_tier?.tier_id === tier.tier_id,
+                    },
+                  ]"
                 >
-                  <span class="badge bg-secondary mb-2">Thành viên {{ tier.tier_name }}</span>
-                  <div class="fw-bold mb-2">Từ {{ formatCurrency(tier.min_spend) }}</div>
-                  <p class="small text-secondary">
-                    Sử dụng mã công khai và mã ưu đãi yêu cầu hạng {{ tier.tier_name }} hoặc thấp
-                    hơn.
-                  </p>
-                  <span
-                    v-if="membership?.current_tier.tier_id === tier.tier_id"
-                    class="small text-danger fw-bold"
-                    >Hạng hiện tại của bạn</span
+                  <div>
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                      <span
+                        class="tier-pill badge rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1"
+                        :class="`tier-pill--${getTierTheme(tier.tier_name).key}`"
+                      >
+                        <i
+                          class="bi"
+                          :class="getTierTheme(tier.tier_name).icon"
+                          aria-hidden="true"
+                        ></i>
+                        <span>Thành viên {{ tier.tier_name }}</span>
+                      </span>
+                      <i
+                        v-if="membership?.current_tier?.tier_id === tier.tier_id"
+                        class="bi bi-patch-check-fill fs-5"
+                        :class="`tier-accent--${getTierTheme(tier.tier_name).key}`"
+                        title="Hạng hiện tại của bạn"
+                      ></i>
+                    </div>
+                    <div class="fw-bold fs-5 text-dark mb-2">Từ {{ formatCurrency(tier.min_spend) }}</div>
+                    <p class="small text-secondary mb-3">
+                      Sử dụng mã công khai và mã ưu đãi yêu cầu hạng {{ tier.tier_name }} hoặc thấp
+                      hơn.
+                    </p>
+                  </div>
+                  <div
+                    v-if="membership?.current_tier?.tier_id === tier.tier_id"
+                    class="small fw-bold d-inline-flex align-items-center gap-1 pt-2 border-top"
+                    :class="`tier-accent--${getTierTheme(tier.tier_name).key}`"
                   >
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>Hạng hiện tại của bạn</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -850,22 +904,33 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import NotificationsPanel from '@/components/customer/NotificationsPanel.vue'
 import { userService } from '@/services/userService'
 import { addressService } from '@/services/addressService'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 
 const authStore = useAuthStore()
 const notificationStore = useNotificationStore()
 const route = useRoute()
 const router = useRouter()
 
-const activeTab = computed(() => route.name === 'customer-notifications' ? 'notifications' : route.query.tab || 'profile')
-const accountGroupOpen = ref(true)
-
 const profile = ref({
   user_id: authStore.user?.user_id || null,
   full_name: authStore.user?.full_name || '',
   email: authStore.user?.email || '',
   phone: authStore.user?.phone || '',
+  auth_provider: authStore.user?.auth_provider || 'local',
   reward_points_balance: authStore.user?.reward_points_balance || 0,
 })
+
+const isGoogleAccount = computed(
+  () => (profile.value?.auth_provider || authStore.user?.auth_provider) === 'google',
+)
+
+const activeTab = computed(() => {
+  if (route.name === 'customer-notifications') return 'notifications'
+  const tab = route.query.tab || 'profile'
+  if (tab === 'password' && isGoogleAccount.value) return 'profile'
+  return tab
+})
+const accountGroupOpen = ref(true)
 
 const stats = ref({
   year: new Date().getFullYear(),
@@ -939,6 +1004,24 @@ function showToast(message, type = 'success') {
 
 const isAccountGroupActive = computed(() =>
   ['profile', 'addresses', 'password', 'benefits'].includes(activeTab.value),
+)
+
+function getTierTheme(tierName) {
+  const normalized = String(tierName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  if (normalized.includes('kim cuong') || normalized.includes('diamond')) {
+    return { key: 'diamond', icon: 'bi-gem' }
+  }
+  if (normalized.includes('vang') || normalized.includes('gold')) {
+    return { key: 'gold', icon: 'bi-trophy-fill' }
+  }
+  return { key: 'silver', icon: 'bi-award-fill' }
+}
+
+const currentTierTheme = computed(() =>
+  getTierTheme(membership.value?.current_tier?.tier_name),
 )
 
 const memberTier = computed(() => {
@@ -1192,6 +1275,21 @@ const formatDate = (str) => {
   return Number.isNaN(d.getTime()) ? str : d.toLocaleDateString('vi-VN')
 }
 
+async function refreshAccountReadOnly() {
+  try {
+    const data = await userService.getProfile()
+    if (data.stats) stats.value = data.stats
+    if (Array.isArray(data.vouchers)) vouchers.value = data.vouchers
+    if (data.available_voucher_count !== undefined) availableVoucherCount.value = data.available_voucher_count
+    if (data.membership) membership.value = data.membership
+    if (Array.isArray(data.tiers)) membershipTiers.value = data.tiers
+  } catch {
+    // ignore silent refresh errors
+  }
+}
+
+useRealtimeSync(['order.updated', 'promotions.updated'], refreshAccountReadOnly)
+
 onMounted(() => {
   syncFormFromProfile(profile.value)
   fetchAccountData()
@@ -1207,6 +1305,94 @@ onMounted(() => {
 }
 .member-banner {
   background: radial-gradient(circle at center, #ffffff 0%, #eef0f3 55%, #e2e5e9 100%);
+}
+.member-banner--silver {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 55%, #cbd5e1 100%);
+}
+.member-banner--gold {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+}
+.member-banner--diamond {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #e0e7ff 100%);
+}
+
+.tier-emblem {
+  width: 78px;
+  height: 78px;
+}
+.tier-emblem--lg {
+  width: 84px;
+  height: 84px;
+}
+.tier-emblem--silver {
+  background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+  box-shadow: 0 6px 18px rgb(100 116 139 / 30%);
+}
+.tier-emblem--gold {
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  box-shadow: 0 6px 18px rgb(217 119 6 / 35%);
+}
+.tier-emblem--diamond {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 48%, #6366f1 100%);
+  box-shadow: 0 6px 18px rgb(14 165 233 / 35%);
+}
+
+.tier-pill {
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+.tier-pill--silver {
+  background: linear-gradient(135deg, #64748b 0%, #94a3b8 100%);
+  color: #ffffff;
+}
+.tier-pill--gold {
+  background: linear-gradient(135deg, #b45309 0%, #eab308 100%);
+  color: #ffffff;
+}
+.tier-pill--diamond {
+  background: linear-gradient(135deg, #0284c7 0%, #06b6d4 50%, #4f46e5 100%);
+  color: #ffffff;
+}
+
+.tier-progress--silver {
+  background: linear-gradient(90deg, #64748b, #94a3b8);
+}
+.tier-progress--gold {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+.tier-progress--diamond {
+  background: linear-gradient(90deg, #0284c7, #6366f1);
+}
+
+.tier-card {
+  border: 1.5px solid #e2e8f0;
+  background-color: #ffffff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.tier-card:hover {
+  transform: translateY(-2px);
+}
+.tier-card--silver.tier-card--active {
+  border-color: #64748b;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+.tier-card--gold.tier-card--active {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+}
+.tier-card--diamond.tier-card--active {
+  border-color: #0284c7;
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+}
+
+.tier-accent--silver {
+  color: #475569;
+}
+.tier-accent--gold {
+  color: #b45309;
+}
+.tier-accent--diamond {
+  color: #0369a1;
 }
 .btn-brand-danger {
   background-color: #c92127;

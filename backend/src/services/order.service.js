@@ -13,6 +13,7 @@ const {
   Voucher,
 } = require("../models/associations");
 const pricing = require("./pricing.service");
+const realtime = require("./realtime.service");
 const vouchers = require("./voucher.service");
 const inventoryService = require("./admin/inventory.service");
 const payments = require("./payment.service");
@@ -637,6 +638,11 @@ class OrderService {
       if (!transaction.finished) await transaction.rollback();
       throw error;
     }
+    realtime.publishToUser(userId, "order.updated", { id: createdOrderId });
+    realtime.publishToInternal("admin.orders.updated", { id: createdOrderId });
+    realtime.publishToInternal("admin.inventory.updated");
+    realtime.publishPublic("catalog.updated");
+    realtime.publishPublic("flash_sale.updated");
     return this.getCustomerOrderById(userId, createdOrderId);
   }
 
@@ -854,6 +860,11 @@ class OrderService {
       if (!transaction.finished) await transaction.rollback();
       throw error;
     }
+    realtime.publishToUser(userId, "order.updated", { id: cancelledOrderId });
+    realtime.publishToInternal("admin.orders.updated", { id: cancelledOrderId });
+    realtime.publishToInternal("admin.inventory.updated");
+    realtime.publishPublic("catalog.updated");
+    realtime.publishPublic("flash_sale.updated");
     return this.getCustomerOrderById(userId, cancelledOrderId);
   }
 
@@ -1099,7 +1110,14 @@ class OrderService {
       if (!transaction.finished) await transaction.rollback();
       throw error;
     }
-    return this.getAdminOrderById(orderId);
+    const updatedOrder = await this.getAdminOrderById(orderId);
+    if (updatedOrder?.user_id) {
+      realtime.publishToUser(updatedOrder.user_id, "order.updated", { id: orderId });
+    }
+    realtime.publishToInternal("admin.orders.updated", { id: orderId });
+    realtime.publishToInternal("admin.inventory.updated");
+    realtime.publishPublic("catalog.updated");
+    return updatedOrder;
   }
 
   /**
@@ -1162,7 +1180,12 @@ class OrderService {
         await notifications.publishShipment(order, shipment, transaction);
       }
     });
-    return await this.getAdminOrderById(orderId);
+    const updatedOrder = await this.getAdminOrderById(orderId);
+    if (updatedOrder?.user_id) {
+      realtime.publishToUser(updatedOrder.user_id, "order.updated", { id: orderId });
+    }
+    realtime.publishToInternal("admin.orders.updated", { id: orderId });
+    return updatedOrder;
   }
 }
 

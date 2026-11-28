@@ -7,6 +7,8 @@ const StaffProfile = require('../models/StaffProfile');
 const { isInternalRole, getPermissionsForRole } = require('../config/permissions');
 const membershipService = require('../services/membership.service');
 const voucherService = require('../services/voucher.service');
+const googleAuthService = require('../services/google-auth.service');
+const realtime = require('../services/realtime.service');
 
 async function buildAuthUserPayload(user) {
     const staffProfile = isInternalRole(user.role)
@@ -21,6 +23,7 @@ async function buildAuthUserPayload(user) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        auth_provider: user.auth_provider || 'local',
         status: user.status,
         created_at: user.created_at,
         staff_code: staffProfile?.staff_code || null,
@@ -101,6 +104,10 @@ exports.login = async (req, res) => {
             return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
         }
 
+        if (!user.password || user.auth_provider === 'google') {
+            return res.status(400).json({ message: "Tài khoản này đăng ký bằng Google. Vui lòng chọn nút Đăng nhập bằng Google." });
+        }
+
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
@@ -134,7 +141,7 @@ exports.adminLogin = async (req, res) => {
         email = email.trim().toLowerCase();
 
         const user = await User.findOne({ where: { email } });
-        if (!user) {
+        if (!user || !user.password) {
             return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
         }
 
@@ -238,6 +245,12 @@ exports.updateProfile = async (req, res) => {
             }
             user.full_name = full_name;
             user.phone = phone || null;
+        } else if (user.auth_provider === 'google') {
+            if (typeof email === 'string' && incomingEmail !== user.email) {
+                return res.status(403).json({ message: "Email của tài khoản đăng nhập bằng Google là cố định và không thể tự thay đổi" });
+            }
+            user.full_name = full_name;
+            user.phone = phone || null;
         } else {
             if (!incomingEmail || !emailRegex.test(incomingEmail)) {
                 return res.status(400).json({ message: "Email không đúng định dạng" });
@@ -291,6 +304,9 @@ exports.changePassword = async (req, res) => {
         if (!user) {
             return res.status(404).json({ message: "Không tìm thấy người dùng" });
         }
+        if (!user.password || user.auth_provider === 'google') {
+            return res.status(400).json({ message: "Tài khoản đăng nhập bằng Google không sử dụng mật khẩu nội bộ" });
+        }
 
         const isMatch = await bcrypt.compare(String(current_password), user.password);
         if (!isMatch) {
@@ -300,6 +316,7 @@ exports.changePassword = async (req, res) => {
         user.password = await bcrypt.hash(String(new_password), 10);
         user.auth_version = (user.auth_version || 1) + 1;
         await user.save();
+        realtime.disconnectUser(user.user_id);
 
         const token = issueToken(user);
 
@@ -309,6 +326,83 @@ exports.changePassword = async (req, res) => {
         });
     } catch (error) {
         console.error("Change Password Error:", error);
+        return res.status(500).json({ message: "Lỗi máy chủ nội bộ" });
+    }
+};
+
+exports.googleLogin = async (req, res) => {
+    try {
+        const credential = typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
+        if (!credential) {
+            return res.status(400).json({ message: "Thiếu mã xác thực Google (credential)" });
+        }
+
+        let payload;
+        try {
+            payload = await googleAuthService.verifyIdToken(credential);
+        } catch (verifyErr) {
+            if (verifyErr.status === 503) {
+                return res.status(503).json({ message: verifyErr.message });
+            }
+            return res.status(401).json({ message: "Mã xác thực Google không hợp lệ hoặc đã hết hạn" });
+        }
+
+        if (!payload?.sub || !payload?.email || payload.email_verified !== true) {
+            return res.status(401).json({ message: "Tài khoản Google chưa xác minh email hoặc không hợp lệ" });
+        }
+
+        const googleId = String(payload.sub);
+        const email = String(payload.email).trim().toLowerCase();
+        const fullName = (typeof payload.name === 'string' && payload.name.trim())
+            ? payload.name.trim().slice(0, 150)
+            : email.split('@')[0];
+
+        // 1. Tra cứu theo google_id trước
+        let user = await User.findOne({ where: { google_id: googleId } });
+
+        if (user) {
+            if (isInternalRole(user.role)) {
+                return res.status(403).json({ message: "Tài khoản nội bộ vui lòng đăng nhập tại cổng quản trị bằng mật khẩu" });
+            }
+            if (user.status === 'locked') {
+                return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ cửa hàng." });
+            }
+            if (user.email !== email) {
+                const emailOwner = await User.findOne({ where: { email, user_id: { [Op.ne]: user.user_id } } });
+                if (!emailOwner) {
+                    user.email = email;
+                    await user.save();
+                }
+            }
+        } else {
+            // 2. Nếu chưa có google_id, tra cứu theo email (không liên kết nếu đã có tài khoản mật khẩu)
+            const existingByEmail = await User.findOne({ where: { email } });
+            if (existingByEmail) {
+                if (isInternalRole(existingByEmail.role)) {
+                    return res.status(403).json({ message: "Tài khoản nội bộ vui lòng đăng nhập tại cổng quản trị bằng mật khẩu" });
+                }
+                return res.status(409).json({
+                    message: "Email này đã đăng ký bằng mật khẩu, vui lòng đăng nhập bằng email và mật khẩu"
+                });
+            }
+
+            // 3. Tạo mới tài khoản khách hàng đăng nhập bằng Google
+            user = await User.create({
+                full_name: fullName,
+                email,
+                password: null,
+                google_id: googleId,
+                auth_provider: 'google',
+                role: 'customer',
+                status: 'active'
+            });
+        }
+
+        const token = issueToken(user);
+        const userResponse = await buildAuthUserPayload(user);
+        return res.status(200).json({ token, user: userResponse });
+    } catch (error) {
+        console.error("Google Login Error:", error);
         return res.status(500).json({ message: "Lỗi máy chủ nội bộ" });
     }
 };

@@ -631,6 +631,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import { useRoute, useRouter } from 'vue-router';
 import { publicBookService } from '@/services/bookService';
 import { useCategoryStore } from '@/stores/categoryStore';
@@ -839,11 +840,13 @@ const visiblePages = computed(() => {
 });
 
 // Gọi API lấy sách (coi URL làm Single Source of Truth + Chống stale request)
-async function fetchBooks() {
+async function fetchBooks({ silent = false } = {}) {
   const reqId = ++latestRequestId;
   try {
-    isLoading.value = true;
-    errorMessage.value = '';
+    if (!silent) {
+      isLoading.value = true;
+      errorMessage.value = '';
+    }
 
     const params = {
       page: route.query.page ? Math.max(1, parseInt(route.query.page, 10)) : 1,
@@ -1053,6 +1056,8 @@ watch(() => route.query, () => {
   syncCustomInputsWithQuery();
   fetchBooks();
 });
+
+useRealtimeSync(['catalog.updated', 'flash_sale.updated'], () => fetchBooks({ silent: true }));
 
 onMounted(async () => {
   syncCustomInputsWithQuery();

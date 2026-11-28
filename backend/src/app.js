@@ -3,6 +3,22 @@ const cors = require('cors');
 const path = require('path');
 const { verifyToken } = require('./middlewares/auth.middleware');
 const { requirePermission } = require('./middlewares/role.middleware');
+const realtime = require('./services/realtime.service');
+
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+function emitOnWrite(publicEvents = [], internalEvents = []) {
+    return (req, res, next) => {
+        if (WRITE_METHODS.has(req.method)) {
+            res.on('finish', () => {
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                    for (const ev of publicEvents) realtime.publishPublic(ev);
+                    for (const ev of internalEvents) realtime.publishToInternal(ev);
+                }
+            });
+        }
+        next();
+    };
+}
 
 const app = express();
 
@@ -24,6 +40,9 @@ app.get('/api/health', (req, res) => {
 // Auth Routes
 app.use('/api/auth', require('./routes/auth.routes'));
 
+// Realtime SSE Events (public + short-lived ticket authenticated stream)
+app.use('/api/events', require('./routes/realtime.routes'));
+
 // Customer & Public Routes
 app.use('/api/categories', require('./routes/customer/category.routes'));
 app.use('/api/books', require('./routes/customer/book.routes'));
@@ -43,20 +62,20 @@ app.use('/api/flash-sales', require('./routes/customer/flash-sale.routes'));
 // Admin Routes (Phân quyền theo ma trận RBAC)
 app.use('/api/admin/dashboard', verifyToken, requirePermission('dashboard.view'), require('./routes/admin/dashboard.routes'));
 app.use('/api/admin/chat-knowledge', verifyToken, requirePermission('system.config'), require('./services/customer/chat/knowledge').router);
-app.use('/api/admin/site-config', verifyToken, requirePermission('system.config'), require('./routes/admin/site-config.routes'));
-app.use('/api/admin/flash-sales', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/flash-sale.routes'));
-app.use('/api/admin/vouchers', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/voucher.routes'));
-app.use('/api/admin/membership-tiers', verifyToken, requirePermission('promotions.manage'), require('./routes/admin/membership.routes'));
-app.use('/api/admin/categories', verifyToken, requirePermission('books.view'), require('./routes/admin/category.routes'));
-app.use('/api/admin/authors', verifyToken, requirePermission('books.view'), require('./routes/admin/author.routes'));
-app.use('/api/admin/publishers', verifyToken, requirePermission('books.view'), require('./routes/admin/publisher.routes'));
+app.use('/api/admin/site-config', verifyToken, requirePermission('system.config'), emitOnWrite(['catalog.updated']), require('./routes/admin/site-config.routes'));
+app.use('/api/admin/flash-sales', verifyToken, requirePermission('promotions.manage'), emitOnWrite(['flash_sale.updated', 'catalog.updated']), require('./routes/admin/flash-sale.routes'));
+app.use('/api/admin/vouchers', verifyToken, requirePermission('promotions.manage'), emitOnWrite(['promotions.updated']), require('./routes/admin/voucher.routes'));
+app.use('/api/admin/membership-tiers', verifyToken, requirePermission('promotions.manage'), emitOnWrite(['promotions.updated']), require('./routes/admin/membership.routes'));
+app.use('/api/admin/categories', verifyToken, requirePermission('books.view'), emitOnWrite(['catalog.updated']), require('./routes/admin/category.routes'));
+app.use('/api/admin/authors', verifyToken, requirePermission('books.view'), emitOnWrite(['catalog.updated']), require('./routes/admin/author.routes'));
+app.use('/api/admin/publishers', verifyToken, requirePermission('books.view'), emitOnWrite(['catalog.updated']), require('./routes/admin/publisher.routes'));
 app.use('/api/admin/suppliers', verifyToken, requirePermission('inventory.view'), require('./routes/admin/supplier.routes'));
-app.use('/api/admin/books', verifyToken, requirePermission('books.view'), require('./routes/admin/book.routes'));
-app.use('/api/admin/reviews', verifyToken, requirePermission('reviews.manage'), require('./routes/admin/review.routes'));
+app.use('/api/admin/books', verifyToken, requirePermission('books.view'), emitOnWrite(['catalog.updated'], ['admin.inventory.updated']), require('./routes/admin/book.routes'));
+app.use('/api/admin/reviews', verifyToken, requirePermission('reviews.manage'), emitOnWrite(['catalog.updated']), require('./routes/admin/review.routes'));
 app.use('/api/admin/tags', verifyToken, requirePermission('books.view'), require('./routes/admin/tag.routes'));
 app.use('/api/admin/orders', verifyToken, requirePermission('orders.view'), require('./routes/admin/order.routes'));
 app.use('/api/admin/users', verifyToken, requirePermission('users.view_customers', 'users.manage'), require('./routes/admin/user.routes'));
-app.use('/api/admin', verifyToken, requirePermission('inventory.view'), require('./routes/admin/inventory.routes'));
+app.use('/api/admin', verifyToken, requirePermission('inventory.view'), emitOnWrite(['catalog.updated'], ['admin.inventory.updated']), require('./routes/admin/inventory.routes'));
 
 // Global Error Handler
 app.use((err, req, res, next) => {

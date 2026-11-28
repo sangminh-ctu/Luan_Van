@@ -9,6 +9,10 @@ const authService = {
         const response = await api.post('/auth/login', data);
         return response.data;
     },
+    async googleLogin(credential) {
+        const response = await api.post('/auth/google', { credential });
+        return response.data;
+    },
     async adminLogin(data) {
         const response = await api.post('/auth/admin/login', data);
         return response.data;

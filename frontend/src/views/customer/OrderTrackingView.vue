@@ -343,6 +343,7 @@
 import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import { orderService } from '@/services/orderService';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import { reviewService } from '@/services/reviewService';
 import { getBookCoverUrl } from '@/utils/imageHelper';
 
@@ -431,6 +432,7 @@ const pagination = reactive({
 });
 
 const placedOrderCode = computed(() => route.query.placed || '');
+useRealtimeSync(['order.updated'], () => fetchOrders({ silent: true }));
 
 const statusTabs = [
   { value: 'all', label: 'Tất cả' },
@@ -508,11 +510,11 @@ function getPaymentStatusLabel(status) {
   return map[status] || status;
 }
 
-async function fetchOrders() {
+async function fetchOrders({ silent = false } = {}) {
   const request = ++orderRequest;
-  orderError.value = '';
+  if (!silent) orderError.value = '';
   try {
-    isLoading.value = true;
+    if (!silent) isLoading.value = true;
     if (selectedOrderId.value) {
       const { order } = await orderService.getMyOrderDetail(selectedOrderId.value);
       if (request !== orderRequest) return;
@@ -527,7 +529,7 @@ async function fetchOrders() {
       orders.value = res.orders || [];
       if (res.pagination) Object.assign(pagination, res.pagination);
     }
-    reviewItemId.value = null;
+    if (!silent) reviewItemId.value = null;
     const itemIds = [...new Set(orders.value
       .filter(order => order.order_status === 'delivered')
       .flatMap(order => order.items.map(item => item.order_item_id)))];

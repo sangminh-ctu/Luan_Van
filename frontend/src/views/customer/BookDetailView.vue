@@ -593,6 +593,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import { useRoute, useRouter } from 'vue-router';
 import { reviewService, reviewReportReasons } from '@/services/reviewService';
 import { useAuthStore } from '@/stores/authStore';
@@ -809,27 +810,35 @@ function formatCurrency(val) {
 }
 
 // Tải dữ liệu chi tiết sách
-async function loadBookDetail(id) {
+async function loadBookDetail(id, { silent = false } = {}) {
   try {
-    isLoading.value = true;
-    errorMessage.value = '';
-    selectedImageIndex.value = 0;
-    quantity.value = 1;
+    if (!silent) {
+      isLoading.value = true;
+      errorMessage.value = '';
+      selectedImageIndex.value = 0;
+      quantity.value = 1;
+    }
 
     const res = await publicBookService.getBookById(id);
     book.value = res;
 
     // Tải sách cùng thể loại
-    if (res.category_id) {
+    if (res.category_id && !silent) {
       loadRelatedBooks(res.book_id, res.category_id);
     }
   } catch (error) {
     console.error('Lỗi tải chi tiết sách:', error);
-    errorMessage.value = error.response?.data?.message || 'Không thể tải thông tin cuốn sách';
+    if (!silent) {
+      errorMessage.value = error.response?.data?.message || 'Không thể tải thông tin cuốn sách';
+    }
   } finally {
-    isLoading.value = false;
+    if (!silent) isLoading.value = false;
   }
 }
+
+useRealtimeSync(['catalog.updated', 'flash_sale.updated'], () => {
+  if (route.params.id) loadBookDetail(route.params.id, { silent: true });
+});
 
 // Tải sách cùng thể loại (12 cuốn để cuộn carousel)
 async function loadRelatedBooks(bookId, categoryId) {

@@ -129,12 +129,40 @@
             <div class="card-body p-3 p-lg-4">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                  <h2 class="h6 fw-bold text-dark mb-0">Biểu đồ doanh thu, chi nhập kho &amp; số đơn</h2>
+                  <h2 class="h6 fw-bold text-dark mb-0">
+                    {{ chartMode === 'finance' ? 'Biểu đồ doanh thu & chi nhập kho' : 'Biểu đồ xu hướng số đơn hàng' }}
+                  </h2>
                   <small class="text-secondary">
-                    Doanh thu theo ngày giao, chi nhập kho theo ngày duyệt phiếu, số đơn theo ngày đặt ({{ currentRangeLabel }})
+                    <template v-if="chartMode === 'finance'">
+                      Doanh thu theo ngày giao, chi nhập kho theo ngày duyệt phiếu ({{ currentRangeLabel }})
+                    </template>
+                    <template v-else>
+                      Tổng số đơn khách đặt theo ngày đặt ({{ currentRangeLabel }})
+                    </template>
                   </small>
                 </div>
-                <span v-if="loading" class="spinner-border spinner-border-sm text-primary" role="status"></span>
+
+                <div class="d-flex align-items-center gap-2">
+                  <span v-if="loading" class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                  <div class="btn-group btn-group-sm" role="group" aria-label="Chuyển loại biểu đồ">
+                    <button
+                      type="button"
+                      class="btn fw-semibold"
+                      :class="chartMode === 'finance' ? 'btn-primary' : 'btn-outline-secondary'"
+                      @click="switchChartMode('finance')"
+                    >
+                      <i class="bi bi-bar-chart-fill me-1" aria-hidden="true"></i>Thu – Chi
+                    </button>
+                    <button
+                      type="button"
+                      class="btn fw-semibold"
+                      :class="chartMode === 'orders' ? 'btn-success' : 'btn-outline-secondary'"
+                      @click="switchChartMode('orders')"
+                    >
+                      <i class="bi bi-graph-up me-1" aria-hidden="true"></i>Số đơn hàng
+                    </button>
+                  </div>
+                </div>
               </div>
               <div style="height: 310px; position: relative;">
                 <canvas ref="revenueCanvas"></canvas>
@@ -397,6 +425,7 @@ import {
 import StatCard from '@/components/admin/StatCard.vue'
 import { dashboardService } from '@/services/adminService'
 import { formatUserDate } from '@/utils/adminUsers'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 
 Chart.register(
   ArcElement,
@@ -429,6 +458,7 @@ const STATUS_META = [
 ]
 
 const selectedRange = ref('7d')
+const chartMode = ref('finance')
 const sideTab = ref('top_books')
 const loading = ref(true)
 const error = ref('')
@@ -518,44 +548,39 @@ function destroyCharts() {
   }
 }
 
-function renderCharts() {
-  destroyCharts()
-  if (!data.value) return
+function renderMainChart() {
+  if (revenueChart) {
+    revenueChart.destroy()
+    revenueChart = null
+  }
+  if (!data.value || !revenueCanvas.value) return
 
-  if (revenueCanvas.value) {
-    const series = data.value.revenue_series || []
+  const series = data.value.revenue_series || []
+  const labels = series.map((item) => item.label)
+
+  if (chartMode.value === 'finance') {
     revenueChart = new Chart(revenueCanvas.value, {
       type: 'bar',
       data: {
-        labels: series.map((item) => item.label),
+        labels,
         datasets: [
           {
-            type: 'bar',
             label: 'Doanh thu (VNĐ)',
             data: series.map((item) => item.revenue),
-            backgroundColor: 'rgba(13, 110, 253, 0.78)',
+            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+            hoverBackgroundColor: '#1d4ed8',
             borderRadius: 6,
-            maxBarThickness: 26,
-            yAxisID: 'y',
+            borderSkipped: false,
+            maxBarThickness: 28,
           },
           {
-            type: 'bar',
             label: 'Chi nhập kho (VNĐ)',
             data: series.map((item) => item.import_cost),
-            backgroundColor: 'rgba(249, 115, 22, 0.78)',
+            backgroundColor: 'rgba(249, 115, 22, 0.82)',
+            hoverBackgroundColor: '#ea580c',
             borderRadius: 6,
-            maxBarThickness: 26,
-            yAxisID: 'y',
-          },
-          {
-            type: 'line',
-            label: 'Số đơn hàng',
-            data: series.map((item) => item.order_count),
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.12)',
-            tension: 0.35,
-            pointRadius: 3,
-            yAxisID: 'y1',
+            borderSkipped: false,
+            maxBarThickness: 28,
           },
         ],
       },
@@ -564,23 +589,32 @@ function renderCharts() {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { position: 'bottom' },
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, pointStyle: 'rectRounded', padding: 16 },
+          },
           tooltip: {
             callbacks: {
               label(ctx) {
-                if (ctx.datasetIndex === 0 || ctx.datasetIndex === 1) {
-                  return ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`
-                }
-                return ` ${ctx.dataset.label}: ${ctx.parsed.y} đơn`
+                return ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`
+              },
+              footer(items) {
+                const rev = items.find((i) => i.datasetIndex === 0)?.parsed.y || 0
+                const imp = items.find((i) => i.datasetIndex === 1)?.parsed.y || 0
+                return `Chênh lệch Thu – Chi: ${formatSignedCurrency(rev - imp)}`
               },
             },
           },
         },
         scales: {
-          x: { grid: { display: false } },
+          x: {
+            grid: { display: false },
+            border: { display: false },
+          },
           y: {
-            position: 'left',
             beginAtZero: true,
+            border: { display: false },
+            grid: { color: 'rgba(148, 163, 184, 0.22)' },
             ticks: {
               callback(val) {
                 if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}tr`
@@ -589,16 +623,73 @@ function renderCharts() {
               },
             },
           },
-          y1: {
-            position: 'right',
-            beginAtZero: true,
-            grid: { drawOnChartArea: false },
-            ticks: { precision: 0 },
-          },
         },
       },
     })
+    return
   }
+
+  revenueChart = new Chart(revenueCanvas.value, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Số đơn hàng',
+          data: series.map((item) => item.order_count),
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16, 185, 129, 0.14)',
+          fill: true,
+          cubicInterpolationMode: 'monotone',
+          tension: 0.25,
+          borderWidth: 2.5,
+          pointRadius: 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#10b981',
+          pointBorderWidth: 2,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { usePointStyle: true, padding: 16 },
+        },
+        tooltip: {
+          callbacks: {
+            label(ctx) {
+              return ` ${ctx.dataset.label}: ${ctx.parsed.y} đơn`
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: 5,
+          border: { display: false },
+          grid: { color: 'rgba(148, 163, 184, 0.22)' },
+          ticks: { precision: 0 },
+        },
+      },
+    },
+  })
+}
+
+function renderCharts() {
+  destroyCharts()
+  if (!data.value) return
+
+  renderMainChart()
 
   if (statusCanvas.value && totalStatusOrders.value > 0) {
     statusChart = new Chart(statusCanvas.value, {
@@ -626,11 +717,13 @@ function renderCharts() {
   }
 }
 
-async function loadDashboard() {
+async function loadDashboard({ silent = false } = {}) {
   activeController?.abort()
   activeController = new AbortController()
-  loading.value = true
-  error.value = ''
+  if (!silent) {
+    loading.value = true
+    error.value = ''
+  }
   try {
     const result = await dashboardService.getOverview(
       { range: selectedRange.value },
@@ -638,10 +731,11 @@ async function loadDashboard() {
     )
     if (activeController.signal.aborted) return
     data.value = result
+    error.value = ''
     await nextTick()
     renderCharts()
   } catch (cause) {
-    if (!activeController.signal.aborted) {
+    if (!activeController.signal.aborted && !silent) {
       error.value = cause.response?.data?.message || 'Không thể tải dữ liệu tổng quan.'
     }
   } finally {
@@ -651,10 +745,18 @@ async function loadDashboard() {
   }
 }
 
+useRealtimeSync(['admin.orders.updated', 'admin.inventory.updated'], () => loadDashboard({ silent: true }))
+
 function changeRange(range) {
   if (selectedRange.value === range) return
   selectedRange.value = range
   loadDashboard()
+}
+
+function switchChartMode(mode) {
+  if (chartMode.value === mode) return
+  chartMode.value = mode
+  nextTick(renderMainChart)
 }
 
 onMounted(loadDashboard)

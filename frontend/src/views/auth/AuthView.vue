@@ -81,7 +81,7 @@
                 {{ isLoading ? 'ĐANG XỬ LÝ...' : 'ĐĂNG NHẬP' }}
               </button>
               <p class="text-center text-muted small mx-auto" style="max-width: 90%;">
-                Fahasa cam kết bảo mật và sẽ không bao giờ đăng hay chia sẻ thông tin mà chưa có được sự đồng ý của bạn.
+                BookStore cam kết bảo mật và sẽ không bao giờ đăng hay chia sẻ thông tin mà chưa có được sự đồng ý của bạn.
               </p>
             </form>
 
@@ -110,25 +110,27 @@
               </button>
             </form>
 
-            <!-- MẠNG XÃ HỘI (Chung cho cả 2 tab) -->
+            <!-- ĐĂNG NHẬP BẰNG GOOGLE (Chung cho cả 2 tab) -->
             <div class="position-relative text-center my-4">
               <hr class="text-muted">
               <span class="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted small border rounded-pill">
-                hoặc đăng nhập qua
+                hoặc tiếp tục với
               </span>
             </div>
-            
-            <div class="row g-2">
-              <div class="col-6">
-                <button type="button" class="btn w-100 text-white d-flex align-items-center justify-content-center" style="background-color: #3b5998;">
-                  <i class="bi bi-facebook me-2"></i> Facebook
-                </button>
-              </div>
-              <div class="col-6">
-                <button type="button" class="btn w-100 text-white d-flex align-items-center justify-content-center" style="background-color: #dd4b39;">
-                  <i class="bi bi-google me-2"></i> Google
-                </button>
-              </div>
+
+            <div class="d-flex flex-column align-items-center">
+              <div v-if="googleClientId" ref="googleBtnRef" class="d-flex justify-content-center w-100"></div>
+              <button
+                v-else
+                type="button"
+                class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center"
+                disabled
+              >
+                <i class="bi bi-google me-2"></i> Đăng nhập bằng Google (chưa cấu hình Client ID)
+              </button>
+              <small v-if="googleLoading" class="text-secondary mt-2">
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span>Đang xác thực với Google…
+              </small>
             </div>
 
           </div>
@@ -140,7 +142,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import authService from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
@@ -152,10 +154,63 @@ const authStore = useAuthStore()
 const activeTab = ref('login')
 
 const isLoading = ref(false)
+const googleLoading = ref(false)
 const errorMessage = ref('')
+const googleBtnRef = ref(null)
+const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
+let gsiTimer = null
 
 const loginForm = ref({ email: '', password: '' })
 const registerForm = ref({ fullName: '', email: '', password: '', phone: '' })
+
+// Xử lý phản hồi Google Identity Services
+const handleGoogleCredential = async (response) => {
+  if (!response?.credential || googleLoading.value) return
+  try {
+    googleLoading.value = true
+    errorMessage.value = ''
+    const data = await authService.googleLogin(response.credential)
+    authStore.setAuth(data.token, data.user)
+    router.push(route.query.redirect || '/')
+  } catch (error) {
+    errorMessage.value = error.response?.data?.message || 'Đăng nhập bằng Google thất bại, vui lòng thử lại'
+  } finally {
+    googleLoading.value = false
+  }
+}
+
+const initGoogleButton = () => {
+  if (!googleClientId || !googleBtnRef.value) return
+  if (window.google?.accounts?.id) {
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: handleGoogleCredential,
+    })
+    googleBtnRef.value.innerHTML = ''
+    window.google.accounts.id.renderButton(googleBtnRef.value, {
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'rectangular',
+      width: 320,
+      locale: 'vi',
+    })
+    return
+  }
+
+  let attempts = 0
+  gsiTimer = window.setInterval(() => {
+    attempts += 1
+    if (window.google?.accounts?.id && googleBtnRef.value) {
+      window.clearInterval(gsiTimer)
+      gsiTimer = null
+      initGoogleButton()
+    } else if (attempts >= 25) {
+      window.clearInterval(gsiTimer)
+      gsiTimer = null
+    }
+  }, 200)
+}
 
 // Chuyển tab Đăng nhập / Đăng ký
 const switchTab = (tab) => {
@@ -176,6 +231,14 @@ watch(() => route.path, (newPath) => {
 onMounted(() => {
   if (route.path.includes('/register')) activeTab.value = 'register'
   else activeTab.value = 'login'
+  initGoogleButton()
+})
+
+onBeforeUnmount(() => {
+  if (gsiTimer) {
+    window.clearInterval(gsiTimer)
+    gsiTimer = null
+  }
 })
 
 // Xử lý Đăng nhập

@@ -379,6 +379,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 import { useRoute } from 'vue-router'
 import { inventoryService, supplierService } from '@/services/adminService'
 import { useAuthStore } from '@/stores/authStore'
@@ -433,21 +434,25 @@ const fetchSuppliers = async () => {
   }
 }
 
-const fetchReceipts = async () => {
+const fetchReceipts = async ({ silent = false } = {}) => {
   try {
-    isLoading.value = true
+    if (!silent) isLoading.value = true
     const res = await inventoryService.getReceipts({ ...filters })
     receipts.value = res.receipts
     pagination.total = res.pagination.total
     pagination.page = res.pagination.page
     pagination.totalPages = res.pagination.totalPages
   } catch (error) {
-    alertType.value = 'danger'
-    alertMsg.value = 'Lỗi tải danh sách phiếu kho: ' + (error.response?.data?.message || error.message)
+    if (!silent) {
+      alertType.value = 'danger'
+      alertMsg.value = 'Lỗi tải danh sách phiếu kho: ' + (error.response?.data?.message || error.message)
+    }
   } finally {
-    isLoading.value = false
+    if (!silent) isLoading.value = false
   }
 }
+
+useRealtimeSync(['admin.inventory.updated'], () => fetchReceipts({ silent: true }))
 
 const handleSearch = () => {
   filters.page = 1

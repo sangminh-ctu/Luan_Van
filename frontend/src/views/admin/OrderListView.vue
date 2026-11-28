@@ -210,6 +210,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import { adminOrderService } from '@/services/orderService';
 
 const orders = ref([]);
@@ -312,9 +313,9 @@ function getShippingStatusBadgeClass(shippingStatus, orderStatus) {
   return map[shippingStatus] || 'bg-light text-secondary border';
 }
 
-async function fetchOrders() {
+async function fetchOrders({ silent = false } = {}) {
   try {
-    isLoading.value = true;
+    if (!silent) isLoading.value = true;
     const res = await adminOrderService.getOrders({ ...filters });
     orders.value = res.orders || [];
     if (res.pagination) {
@@ -323,9 +324,11 @@ async function fetchOrders() {
   } catch (error) {
     console.error('Lỗi tải danh sách đơn hàng:', error);
   } finally {
-    isLoading.value = false;
+    if (!silent) isLoading.value = false;
   }
 }
+
+useRealtimeSync(['admin.orders.updated'], () => fetchOrders({ silent: true }));
 
 function applyFilters() {
   filters.page = 1;

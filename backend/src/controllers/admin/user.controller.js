@@ -6,6 +6,7 @@ const Order = require('../../models/Order');
 const UserStatusEvent = require('../../models/UserStatusEvent');
 const StaffProfile = require('../../models/StaffProfile');
 const UserAuditEvent = require('../../models/UserAuditEvent');
+const realtime = require('../../services/realtime.service');
 const { ALL_ROLES, INTERNAL_ROLES, STAFF_ROLES, isInternalRole, isStaffRole, hasPermission } = require('../../config/permissions');
 
 const statuses = ['active', 'locked'];
@@ -408,6 +409,7 @@ exports.updateRole = async (req, res) => {
     });
 
     if (result.code) return res.status(result.code).json({ message: result.message });
+    if (result.changed) realtime.disconnectUser(req.params.id);
     return res.json({ role, changed: result.changed });
 };
 
@@ -450,6 +452,7 @@ exports.updateStatus = async (req, res) => {
     });
 
     if (result.code) return res.status(result.code).json({ message: result.message });
+    if (result.changed && status === 'locked') realtime.disconnectUser(req.params.id);
     return res.json({ status, changed: result.changed });
 };
 
@@ -498,5 +501,6 @@ exports.resetPassword = async (req, res) => {
     });
 
     if (result.code) return res.status(result.code).json({ message: result.message });
+    if (result.reset) realtime.disconnectUser(req.params.id);
     return res.json({ message: 'Đã đặt lại mật khẩu và thu hồi các phiên đăng nhập cũ thành công' });
 };

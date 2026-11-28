@@ -18,7 +18,17 @@ const User = sequelize.define('User', {
     },
     password: { 
         type: DataTypes.STRING(255), 
-        allowNull: false 
+        allowNull: true 
+    },
+    google_id: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        unique: true
+    },
+    auth_provider: {
+        type: DataTypes.STRING(20),
+        allowNull: false,
+        defaultValue: 'local'
     },
     phone: { 
         type: DataTypes.STRING(20) 

@@ -1,6 +1,6 @@
 <template>
   <section
-    v-if="sale || loading || error || fullPage"
+    v-if="fullPage || sale"
     class="flash-section rounded-4 mb-4 shadow-sm overflow-hidden"
     aria-label="Flash Sale"
     :aria-busy="loading"
@@ -288,6 +288,7 @@ import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { flashSaleService } from '@/services/flashSaleService'
 import { getBookCoverUrl } from '@/utils/imageHelper'
 import { useCartStore } from '@/stores/cartStore'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 
 const props = defineProps({ fullPage: { type: Boolean, default: false } })
 const emit = defineEmits(['add-to-cart'])
@@ -356,10 +357,12 @@ function tick() {
     load()
   }
 }
-async function load() {
+async function load({ silent = false } = {}) {
   const id = ++requestId
-  loading.value = true
-  error.value = ''
+  if (!silent) {
+    loading.value = true
+    error.value = ''
+  }
   try {
     const r = await flashSaleService.current({ page: page.value })
     if (id !== requestId) return
@@ -367,10 +370,11 @@ async function load() {
     sale.value = r.sale
     books.value = r.books
     pages.value = r.pagination.totalPages
+    error.value = ''
     failedImages.value = {}
     tick()
   } catch {
-    if (id === requestId) error.value = 'Không thể tải chương trình Flash Sale.'
+    if (id === requestId && !silent) error.value = 'Không thể tải chương trình Flash Sale.'
   } finally {
     if (id === requestId) {
       loading.value = false
@@ -382,19 +386,15 @@ function changePage(p) {
   page.value = p
   load()
 }
-function visible() {
-  if (document.visibilityState === 'visible') load()
-}
+useRealtimeSync(['flash_sale.updated', 'catalog.updated'], () => load({ silent: true }))
 onMounted(() => {
   load()
   timer = setInterval(tick, 1000)
-  document.addEventListener('visibilitychange', visible)
   window.addEventListener('resize', updateArrows)
 })
 onBeforeUnmount(() => {
   requestId++
   clearInterval(timer)
-  document.removeEventListener('visibilitychange', visible)
   window.removeEventListener('resize', updateArrows)
 })
 </script>

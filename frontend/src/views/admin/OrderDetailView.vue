@@ -416,6 +416,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import { useRoute } from 'vue-router';
 import { adminOrderService, orderService } from '@/services/orderService';
 import { getBookCoverUrl } from '@/utils/imageHelper';
@@ -568,19 +569,25 @@ function getShippingStatusBadgeClass(shippingStatus, orderStatus) {
   return map[shippingStatus] || 'bg-light text-secondary border';
 }
 
-async function loadOrder() {
+async function loadOrder({ silent = false } = {}) {
   try {
-    isLoading.value = true;
+    if (!silent) isLoading.value = true;
     const res = await adminOrderService.getOrderById(route.params.id);
     order.value = res.order;
-    shipmentForm.carrier_name = res.order?.shipment?.carrier_name || '';
-    shipmentForm.tracking_code = res.order?.shipment?.tracking_code || '';
+    if (!silent) {
+      shipmentForm.carrier_name = res.order?.shipment?.carrier_name || '';
+      shipmentForm.tracking_code = res.order?.shipment?.tracking_code || '';
+    }
   } catch (error) {
-    triggerToast(error.response?.data?.message || 'Không thể tải đơn hàng', 'error');
+    if (!silent) {
+      triggerToast(error.response?.data?.message || 'Không thể tải đơn hàng', 'error');
+    }
   } finally {
-    isLoading.value = false;
+    if (!silent) isLoading.value = false;
   }
 }
+
+useRealtimeSync(['admin.orders.updated'], () => loadOrder({ silent: true }));
 
 async function handleTransition(nextStatus, details = {}) {
   if (!order.value) return;

@@ -55,9 +55,9 @@ async function recommend(message, rawPrevious = {}, { loadDocuments } = {}) {
             previous, lastIds, remaining, cheaperEdition: true,
         });
     }
-    if (loadDocuments && !parsed && isPolicyQuestion(question)) {
-        const { reply, sources } = await answerPolicy(message, loadDocuments);
-        return { ...respond(reply, 'template', 'policy_question', [], carriedContext(previous)), sources };
+    if (loadDocuments && isPolicyQuestion(question)) {
+        const { reply, sources, replySource } = await answerPolicy(message, loadDocuments, remaining());
+        return { ...respond(reply, replySource || 'template', 'policy_question', [], carriedContext(previous)), sources };
     }
     if (candidateIds.length > 1 && !parsed?.intent) {
         const candidates = await loadBooksByIds(candidateIds);
@@ -185,8 +185,8 @@ async function recommend(message, rawPrevious = {}, { loadDocuments } = {}) {
     }
     if (intent === 'policy_question') {
         if (loadDocuments) {
-            const { reply, sources } = await answerPolicy(message, loadDocuments);
-            return { ...respond(reply, 'template', intent, [], carriedContext(previous)), sources };
+            const { reply, sources, replySource } = await answerPolicy(message, loadDocuments, remaining());
+            return { ...respond(reply, replySource || 'template', intent, [], carriedContext(previous)), sources };
         }
         return respond(templates.policy, 'template', intent, [], carriedContext(previous));
     }
