@@ -26,8 +26,8 @@ async function runTests() {
         const tree = await catalogService.getCategories();
         assert(Array.isArray(tree), '1. getCategories trả về mảng danh mục');
         const filterOptions = await catalogService.getFilterOptions();
-        assert(Array.isArray(filterOptions.publishers) && Array.isArray(filterOptions.authors) && Array.isArray(filterOptions.coverTypes),
-            '2. getFilterOptions trả về publishers, authors, coverTypes');
+        assert(Array.isArray(filterOptions.publishers) && Array.isArray(filterOptions.suppliers) && Array.isArray(filterOptions.authors) && Array.isArray(filterOptions.coverTypes),
+            '2. getFilterOptions trả về publishers, suppliers, authors, coverTypes');
 
         // Ca 2: Lấy tất cả sách mặc định
         const resAll = await catalogService.getBooks({ page: 1, limit: 12 });
@@ -105,6 +105,24 @@ async function runTests() {
             const p1Ids = new Set(page1.books.map(b => b.book_id));
             const overlap = page2.books.some(b => p1Ids.has(b.book_id));
             assert(!overlap, '13. Duyệt trang 1 và trang 2 với sort=price_asc không bị trùng lặp sách nào');
+        }
+
+        // Ca 13: Lọc theo nhà cung cấp (supplier_id) & kiểm tra validate 400
+        if (filterOptions.suppliers.length > 0) {
+            const supplierId = filterOptions.suppliers[0].supplier_id;
+            const resSupplier = await catalogService.getBooks({ supplier_id: supplierId });
+            const allMatchSupplier = resSupplier.books.every(b => Number(b.supplier_id) === Number(supplierId));
+            assert(resSupplier.books.length > 0 && allMatchSupplier,
+                `14. Lọc theo supplier_id ${supplierId} chỉ trả về sách thuộc đúng nhà cung cấp`);
+        } else {
+            console.log('[SKIP] Chưa có sách nào gắn nhà cung cấp đang hoạt động để test lọc supplier_id');
+        }
+
+        try {
+            await catalogService.getBooks({ supplier_id: 'abc' });
+            assert(false, '15. supplier_id=abc phải ném lỗi 400');
+        } catch (err) {
+            assert(err.status === 400, '15. supplier_id=abc bị chặn với status 400');
         }
 
         console.log(`\n=== KẾT QUẢ KIỂM THỬ: ${passed} PASSED, ${failed} FAILED ===`);

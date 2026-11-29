@@ -308,6 +308,32 @@
               </div>
             </div>
 
+            <!-- 3.3b. BỘ LỌC NHÀ CUNG CẤP (Dữ liệu thật từ DB) -->
+            <div v-if="filterOptions.suppliers?.length > 0" class="mb-3">
+              <h6 class="fw-bold text-dark border-bottom pb-2 mb-2 small text-uppercase">
+                <i class="bi bi-truck text-danger me-1"></i>Nhà cung cấp
+              </h6>
+              <div class="d-flex flex-column gap-1 small max-h-200 overflow-auto scrollbar-thin">
+                <div 
+                  class="py-1 px-2 rounded cursor-pointer transition-all flex-shrink-0"
+                  :class="!currentSupplierId ? 'bg-danger text-white fw-bold' : 'text-secondary hover-danger'"
+                  @click="selectSupplier(null)"
+                >
+                  Tất cả NCC
+                </div>
+                <div 
+                  v-for="sup in filterOptions.suppliers" 
+                  :key="sup.supplier_id"
+                  class="py-1 px-2 rounded cursor-pointer transition-all text-truncate flex-shrink-0"
+                  :class="currentSupplierId === sup.supplier_id ? 'bg-danger text-white fw-bold' : 'text-secondary hover-danger'"
+                  :title="sup.supplier_name"
+                  @click="selectSupplier(sup.supplier_id)"
+                >
+                  {{ sup.supplier_name }}
+                </div>
+              </div>
+            </div>
+
             <!-- 3.4. BỘ LỌC TÁC GIẢ (Dữ liệu thật từ DB) -->
             <div v-if="filterOptions.authors?.length > 0" class="mb-3">
               <h6 class="fw-bold text-dark border-bottom pb-2 mb-2 small text-uppercase">
@@ -654,6 +680,7 @@ let toastTimer;
 
 const filterOptions = reactive({
   publishers: [],
+  suppliers: [],
   authors: [],
   coverTypes: []
 });
@@ -678,6 +705,10 @@ const currentCategoryId = computed(() => {
 
 const currentPublisherId = computed(() => {
   return route.query.publisher_id ? Number(route.query.publisher_id) : null;
+});
+
+const currentSupplierId = computed(() => {
+  return route.query.supplier_id ? Number(route.query.supplier_id) : null;
 });
 
 const currentAuthorId = computed(() => {
@@ -775,6 +806,14 @@ const activeChips = computed(() => {
     });
   }
 
+  if (currentSupplierId.value) {
+    const sup = filterOptions.suppliers?.find(s => s.supplier_id === currentSupplierId.value);
+    chips.push({
+      key: 'supplier_id',
+      label: `NCC: ${sup ? sup.supplier_name : currentSupplierId.value}`
+    });
+  }
+
   if (currentAuthorId.value) {
     const author = filterOptions.authors?.find(a => a.author_id === currentAuthorId.value);
     chips.push({
@@ -856,6 +895,7 @@ async function fetchBooks({ silent = false } = {}) {
 
     if (currentCategoryId.value) params.category_id = currentCategoryId.value;
     if (currentPublisherId.value) params.publisher_id = currentPublisherId.value;
+    if (currentSupplierId.value) params.supplier_id = currentSupplierId.value;
     if (currentAuthorId.value) params.author_id = currentAuthorId.value;
     if (currentCoverType.value) params.cover_type = currentCoverType.value;
     if (route.query.min_price) params.min_price = route.query.min_price;
@@ -889,12 +929,13 @@ async function fetchBooks({ silent = false } = {}) {
   }
 }
 
-// Lấy danh sách lựa chọn bộ lọc (NXB, Tác giả, Bìa)
+// Lấy danh sách lựa chọn bộ lọc (NXB, NCC, Tác giả, Bìa)
 async function fetchFilterOptions() {
   try {
     const res = await publicBookService.getFilterOptions();
     if (res) {
       filterOptions.publishers = res.publishers || [];
+      filterOptions.suppliers = res.suppliers || [];
       filterOptions.authors = res.authors || [];
       filterOptions.coverTypes = res.coverTypes || [];
     }
@@ -922,6 +963,13 @@ function selectPublisher(pubId) {
   updateQuery(query => {
     if (pubId) query.publisher_id = pubId;
     else delete query.publisher_id;
+  });
+}
+
+function selectSupplier(supplierId) {
+  updateQuery(query => {
+    if (supplierId) query.supplier_id = supplierId;
+    else delete query.supplier_id;
   });
 }
 

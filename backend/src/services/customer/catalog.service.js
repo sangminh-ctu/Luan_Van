@@ -230,6 +230,17 @@ class CatalogService {
             where.publisher_id = parseInt(rawPubId, 10);
         }
 
+        // 6b. Lọc theo nhà cung cấp (supplier_id)
+        if (query.supplier_id !== undefined && query.supplier_id !== null && query.supplier_id !== '') {
+            const rawSupplierId = String(query.supplier_id).trim();
+            if (!/^[1-9]\d*$/.test(rawSupplierId)) {
+                const err = new Error('Mã nhà cung cấp (supplier_id) không hợp lệ');
+                err.status = 400;
+                throw err;
+            }
+            where.supplier_id = parseInt(rawSupplierId, 10);
+        }
+
         // 7. Lọc theo tác giả (author_id) dùng EXISTS chống nhân bản bản ghi
         if (query.author_id !== undefined && query.author_id !== null && query.author_id !== '') {
             const rawAuthorId = String(query.author_id).trim();
@@ -398,6 +409,7 @@ class CatalogService {
                     through: { attributes: ['role'] }
                 },
                 { model: Publisher, as: 'publisher', attributes: ['publisher_id', 'publisher_name'] },
+                { model: Supplier, as: 'supplier', attributes: ['supplier_id', 'supplier_name'] },
                 { model: Inventory, as: 'inventory', attributes: ['stock_quantity'] },
                 { model: BookImage, as: 'images', attributes: ['image_url', 'is_primary'], separate: true },
                 { model: Tag, as: 'tags', attributes: ['tag_id', 'tag_name', 'color', 'display_order'], where: { is_active: true }, required: false, through: { attributes: [] } }
@@ -441,7 +453,7 @@ class CatalogService {
     }
 
     /**
-     * Lấy danh sách lựa chọn cho bộ lọc (Chỉ lấy NXB, Tác giả, Hình thức bìa có sách is_active = true)
+     * Lấy danh sách lựa chọn cho bộ lọc (Chỉ lấy NXB, Nhà cung cấp, Tác giả, Hình thức bìa có sách is_active = true)
      */
     async getFilterOptions() {
         const publishers = await Publisher.findAll({
@@ -454,6 +466,22 @@ class CatalogService {
             raw: true
         });
         publishers.sort((a, b) => a.publisher_name.localeCompare(b.publisher_name, 'vi'));
+
+        const suppliers = await Supplier.findAll({
+            attributes: ['supplier_id', 'supplier_name'],
+            where: {
+                is_active: true,
+                [Op.and]: [
+                    sequelize.literal(`EXISTS (
+                        SELECT 1 FROM book b 
+                        WHERE b.supplier_id = "Supplier"."supplier_id" 
+                          AND b.is_active = true
+                    )`)
+                ]
+            },
+            raw: true
+        });
+        suppliers.sort((a, b) => a.supplier_name.localeCompare(b.supplier_name, 'vi'));
 
         const authors = await Author.findAll({
             attributes: ['author_id', 'author_name'],
@@ -482,6 +510,7 @@ class CatalogService {
 
         return {
             publishers,
+            suppliers,
             authors,
             coverTypes
         };

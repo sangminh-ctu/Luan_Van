@@ -9,18 +9,18 @@
     </div>
 
     <!-- Thông báo lỗi/thành công -->
-    <div v-if="alertMsg" class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+    <div v-if="alertMsg" class="alert alert-dismissible fade show shadow-sm" :class="alertType === 'danger' ? 'alert-danger' : 'alert-info'" role="alert">
       {{ alertMsg }}
       <button type="button" class="btn-close" @click="alertMsg = ''"></button>
     </div>
 
-    <!-- Bảng dữ liệu -->
+    <!-- Bảng dữ liệu (Đã ẩn cột ID, hiển thị Mã NXB để đối chiếu) -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th scope="col" class="ps-4" style="width: 100px;">ID</th>
+              <th scope="col" class="ps-4" style="width: 140px;">Mã NXB</th>
               <th scope="col" style="width: 250px;">Tên nhà xuất bản</th>
               <th scope="col">Địa chỉ</th>
               <th scope="col" class="text-end pe-4" style="width: 150px;">Thao tác</th>
@@ -36,14 +36,17 @@
               <td colspan="4" class="text-center py-4 text-muted">Chưa có dữ liệu nhà xuất bản.</td>
             </tr>
             <tr v-else v-for="pub in publishers" :key="pub.publisher_id">
-              <td class="ps-4 fw-bold text-secondary">#{{ pub.publisher_id }}</td>
+              <td class="ps-4">
+                <span v-if="pub.publisher_code" class="badge bg-light text-secondary border px-2 py-1">{{ pub.publisher_code }}</span>
+                <span v-else class="text-warning small fst-italic">Chưa có mã</span>
+              </td>
               <td class="fw-bold text-dark">{{ pub.publisher_name }}</td>
               <td class="text-secondary small">{{ pub.address || 'Chưa có thông tin' }}</td>
               <td class="text-end pe-4">
-                <button class="btn btn-sm btn-outline-primary me-2" @click="openModal(pub)">
+                <button class="btn btn-sm btn-outline-primary me-2" @click="openModal(pub)" title="Sửa nhà xuất bản">
                   <i class="bi bi-pencil-square"></i>
                 </button>
-                <button class="btn btn-sm btn-outline-danger" @click="deletePublisher(pub.publisher_id)">
+                <button class="btn btn-sm btn-outline-danger" @click="deletePublisher(pub.publisher_id)" title="Xóa nhà xuất bản">
                   <i class="bi bi-trash"></i>
                 </button>
               </td>
@@ -63,14 +66,31 @@
             <button type="button" class="btn-close" @click="closeModal()"></button>
           </div>
           <div class="modal-body">
+            <div v-if="modalError" class="alert alert-danger py-2 small mb-3">
+              <i class="bi bi-exclamation-circle me-1"></i>{{ modalError }}
+            </div>
             <form @submit.prevent="savePublisher">
               <div class="mb-3">
+                <label class="form-label fw-bold text-secondary small">Mã nhà xuất bản <span class="text-danger">*</span></label>
+                <input
+                  type="text"
+                  class="form-control text-uppercase"
+                  v-model="formData.publisher_code"
+                  required
+                  maxlength="20"
+                  pattern="[A-Za-z0-9_\-]{2,20}"
+                  title="2-20 ký tự: chữ không dấu, số, dấu - hoặc _"
+                  placeholder="VD: NXB01, NXBTRE"
+                >
+                <div class="form-text">2-20 ký tự: chữ không dấu, số, dấu - hoặc _. Tự động viết hoa.</div>
+              </div>
+              <div class="mb-3">
                 <label class="form-label fw-bold text-secondary small">Tên nhà xuất bản <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" v-model="formData.publisher_name" required placeholder="Nhập tên nhà xuất bản...">
+                <input type="text" class="form-control" v-model="formData.publisher_name" required maxlength="150" placeholder="Nhập tên nhà xuất bản...">
               </div>
               <div class="mb-4">
                 <label class="form-label fw-bold text-secondary small">Địa chỉ</label>
-                <input type="text" class="form-control" v-model="formData.address" placeholder="Nhập địa chỉ trụ sở NXB...">
+                <input type="text" class="form-control" v-model="formData.address" maxlength="255" placeholder="Nhập địa chỉ trụ sở NXB...">
               </div>
               <div class="d-flex justify-content-end gap-2">
                 <button type="button" class="btn btn-light" @click="closeModal()">Hủy bỏ</button>
@@ -95,18 +115,21 @@ import { publisherService } from '@/services/adminService'
 const publishers = ref([])
 const isLoading = ref(false)
 const alertMsg = ref('')
+const alertType = ref('info')
 
 // Modal state
 const showModal = ref(false)
 const isEditing = ref(false)
 const isSaving = ref(false)
-const formData = ref({ publisher_id: null, publisher_name: '', address: '' })
+const modalError = ref('')
+const formData = ref({ publisher_id: null, publisher_code: '', publisher_name: '', address: '' })
 
 const fetchPublishers = async () => {
   try {
     isLoading.value = true
     publishers.value = await publisherService.getAll()
   } catch (error) {
+    alertType.value = 'danger'
     alertMsg.value = 'Lỗi tải danh sách nhà xuất bản: ' + (error.response?.data?.message || error.message)
   } finally {
     isLoading.value = false
@@ -114,34 +137,49 @@ const fetchPublishers = async () => {
 }
 
 const openModal = (pub = null) => {
+  modalError.value = ''
   if (pub) {
     isEditing.value = true
-    formData.value = { ...pub }
+    formData.value = {
+      publisher_id: pub.publisher_id,
+      publisher_code: pub.publisher_code || '',
+      publisher_name: pub.publisher_name || '',
+      address: pub.address || ''
+    }
   } else {
     isEditing.value = false
-    formData.value = { publisher_id: null, publisher_name: '', address: '' }
+    formData.value = { publisher_id: null, publisher_code: '', publisher_name: '', address: '' }
   }
   showModal.value = true
 }
 
 const closeModal = () => {
   showModal.value = false
+  modalError.value = ''
 }
 
 const savePublisher = async () => {
   try {
     isSaving.value = true
+    modalError.value = ''
+    const payload = {
+      publisher_code: (formData.value.publisher_code || '').trim().toUpperCase(),
+      publisher_name: (formData.value.publisher_name || '').trim(),
+      address: formData.value.address
+    }
     if (isEditing.value) {
-      await publisherService.update(formData.value.publisher_id, formData.value)
+      await publisherService.update(formData.value.publisher_id, payload)
+      alertType.value = 'info'
       alertMsg.value = 'Cập nhật nhà xuất bản thành công!'
     } else {
-      await publisherService.create(formData.value)
+      await publisherService.create(payload)
+      alertType.value = 'info'
       alertMsg.value = 'Thêm nhà xuất bản thành công!'
     }
     closeModal()
     await fetchPublishers()
   } catch (error) {
-    alertMsg.value = error.response?.data?.message || 'Lỗi lưu dữ liệu: ' + error.message
+    modalError.value = error.response?.data?.message || 'Lỗi lưu dữ liệu: ' + error.message
   } finally {
     isSaving.value = false
   }
@@ -151,9 +189,11 @@ const deletePublisher = async (id) => {
   if (!confirm('Bạn có chắc chắn muốn xóa nhà xuất bản này không?')) return
   try {
     await publisherService.delete(id)
+    alertType.value = 'info'
     alertMsg.value = 'Đã xóa nhà xuất bản thành công!'
     await fetchPublishers()
   } catch (error) {
+    alertType.value = 'danger'
     alertMsg.value = error.response?.data?.message || 'Lỗi xóa NXB: ' + error.message
   }
 }

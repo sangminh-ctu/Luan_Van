@@ -131,11 +131,11 @@
         <div v-else class="row g-4">
           <!-- Cột Trái (Top 1 - 10) -->
           <div class="col-lg-5">
-            <div class="d-flex flex-column gap-2">
+            <div ref="rankListRef" class="d-flex flex-column gap-2 bestseller-rank-list">
               <div 
                 v-for="(book, index) in topBooksList" 
                 :key="book.book_id"
-                class="p-2 rounded-3 border d-flex align-items-center cursor-pointer transition-all rank-item"
+                class="p-2 rounded-3 border d-flex align-items-center cursor-pointer transition-all rank-item flex-shrink-0"
                 :class="{ 'border-danger bg-danger-subtle': selectedTopBook?.book_id === book.book_id }"
                 @click="selectedTopBook = book"
                 @mouseenter="selectedTopBook = book"
@@ -327,6 +327,7 @@ const bestSellerError = ref('');
 let bestSellerRequest = 0;
 const topBooksList = ref([]);
 const selectedTopBook = ref(null);
+const rankListRef = ref(null);
 
 const bestSellerCategory = ref(null);
 const selectedCategory = ref(null);
@@ -368,6 +369,7 @@ async function updateBestSellers({ silent = false } = {}) {
 }
 const selectBestsellerCategory = (catId) => {
   bestSellerCategory.value = catId;
+  if (rankListRef.value) rankListRef.value.scrollTop = 0;
   updateBestSellers();
 };
 
@@ -469,6 +471,31 @@ onUnmounted(() => {
 }
 .rank-item:hover {
   background-color: #fff5f5;
+}
+.bestseller-rank-list {
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+.bestseller-rank-list::-webkit-scrollbar {
+  width: 6px;
+}
+.bestseller-rank-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.bestseller-rank-list::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 999px;
+}
+.bestseller-rank-list::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
+}
+@media (max-width: 991.98px) {
+  .bestseller-rank-list {
+    max-height: 360px;
+  }
 }
 .transition-all {
   transition: all 0.2s ease-in-out;

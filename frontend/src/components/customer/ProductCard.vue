@@ -62,9 +62,6 @@
           <span v-if="isOutOfStock" class="text-danger">
             <i class="bi bi-x-circle-fill me-1"></i>Hết hàng
           </span>
-          <span v-else-if="isLowStock" class="stock-low">
-            <i class="bi bi-exclamation-circle me-1"></i>Chỉ còn {{ stockQuantity }} cuốn
-          </span>
           <span v-else class="text-success">
             <i class="bi bi-check-circle-fill me-1"></i>Còn hàng
           </span>

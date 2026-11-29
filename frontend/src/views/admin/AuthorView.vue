@@ -9,18 +9,18 @@
     </div>
 
     <!-- Thông báo lỗi/thành công -->
-    <div v-if="alertMsg" class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+    <div v-if="alertMsg" class="alert alert-dismissible fade show shadow-sm" :class="alertType === 'danger' ? 'alert-danger' : 'alert-info'" role="alert">
       {{ alertMsg }}
       <button type="button" class="btn-close" @click="alertMsg = ''"></button>
     </div>
 
-    <!-- Bảng dữ liệu -->
+    <!-- Bảng dữ liệu (Đã ẩn cột ID, hiển thị Mã tác giả để đối chiếu) -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th scope="col" class="ps-4" style="width: 100px;">ID</th>
+              <th scope="col" class="ps-4" style="width: 140px;">Mã tác giả</th>
               <th scope="col" style="width: 250px;">Tên tác giả</th>
               <th scope="col">Tiểu sử</th>
               <th scope="col" class="text-end pe-4" style="width: 150px;">Thao tác</th>
@@ -36,14 +36,17 @@
               <td colspan="4" class="text-center py-4 text-muted">Chưa có dữ liệu tác giả.</td>
             </tr>
             <tr v-else v-for="author in authors" :key="author.author_id">
-              <td class="ps-4 fw-bold text-secondary">#{{ author.author_id }}</td>
+              <td class="ps-4">
+                <span v-if="author.author_code" class="badge bg-light text-secondary border px-2 py-1">{{ author.author_code }}</span>
+                <span v-else class="text-warning small fst-italic">Chưa có mã</span>
+              </td>
               <td class="fw-bold text-dark">{{ author.author_name }}</td>
               <td class="text-secondary small">{{ author.bio || 'Chưa có thông tin' }}</td>
               <td class="text-end pe-4">
-                <button class="btn btn-sm btn-outline-primary me-2" @click="openModal(author)">
+                <button class="btn btn-sm btn-outline-primary me-2" @click="openModal(author)" title="Sửa tác giả">
                   <i class="bi bi-pencil-square"></i>
                 </button>
-                <button class="btn btn-sm btn-outline-danger" @click="deleteAuthor(author.author_id)">
+                <button class="btn btn-sm btn-outline-danger" @click="deleteAuthor(author.author_id)" title="Xóa tác giả">
                   <i class="bi bi-trash"></i>
                 </button>
               </td>
@@ -63,10 +66,27 @@
             <button type="button" class="btn-close" @click="closeModal()"></button>
           </div>
           <div class="modal-body">
+            <div v-if="modalError" class="alert alert-danger py-2 small mb-3">
+              <i class="bi bi-exclamation-circle me-1"></i>{{ modalError }}
+            </div>
             <form @submit.prevent="saveAuthor">
               <div class="mb-3">
+                <label class="form-label fw-bold text-secondary small">Mã tác giả <span class="text-danger">*</span></label>
+                <input
+                  type="text"
+                  class="form-control text-uppercase"
+                  v-model="formData.author_code"
+                  required
+                  maxlength="20"
+                  pattern="[A-Za-z0-9_\-]{2,20}"
+                  title="2-20 ký tự: chữ không dấu, số, dấu - hoặc _"
+                  placeholder="VD: TG01, NNA"
+                >
+                <div class="form-text">2-20 ký tự: chữ không dấu, số, dấu - hoặc _. Tự động viết hoa.</div>
+              </div>
+              <div class="mb-3">
                 <label class="form-label fw-bold text-secondary small">Tên tác giả <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" v-model="formData.author_name" required placeholder="Nhập tên tác giả...">
+                <input type="text" class="form-control" v-model="formData.author_name" required maxlength="150" placeholder="Nhập tên tác giả...">
               </div>
               <div class="mb-4">
                 <label class="form-label fw-bold text-secondary small">Tiểu sử</label>
@@ -95,18 +115,21 @@ import { authorService } from '@/services/adminService'
 const authors = ref([])
 const isLoading = ref(false)
 const alertMsg = ref('')
+const alertType = ref('info')
 
 // Modal state
 const showModal = ref(false)
 const isEditing = ref(false)
 const isSaving = ref(false)
-const formData = ref({ author_id: null, author_name: '', bio: '' })
+const modalError = ref('')
+const formData = ref({ author_id: null, author_code: '', author_name: '', bio: '' })
 
 const fetchAuthors = async () => {
   try {
     isLoading.value = true
     authors.value = await authorService.getAll()
   } catch (error) {
+    alertType.value = 'danger'
     alertMsg.value = 'Lỗi tải danh sách tác giả: ' + (error.response?.data?.message || error.message)
   } finally {
     isLoading.value = false
@@ -114,34 +137,49 @@ const fetchAuthors = async () => {
 }
 
 const openModal = (author = null) => {
+  modalError.value = ''
   if (author) {
     isEditing.value = true
-    formData.value = { ...author }
+    formData.value = {
+      author_id: author.author_id,
+      author_code: author.author_code || '',
+      author_name: author.author_name || '',
+      bio: author.bio || ''
+    }
   } else {
     isEditing.value = false
-    formData.value = { author_id: null, author_name: '', bio: '' }
+    formData.value = { author_id: null, author_code: '', author_name: '', bio: '' }
   }
   showModal.value = true
 }
 
 const closeModal = () => {
   showModal.value = false
+  modalError.value = ''
 }
 
 const saveAuthor = async () => {
   try {
     isSaving.value = true
+    modalError.value = ''
+    const payload = {
+      author_code: (formData.value.author_code || '').trim().toUpperCase(),
+      author_name: (formData.value.author_name || '').trim(),
+      bio: formData.value.bio
+    }
     if (isEditing.value) {
-      await authorService.update(formData.value.author_id, formData.value)
+      await authorService.update(formData.value.author_id, payload)
+      alertType.value = 'info'
       alertMsg.value = 'Cập nhật tác giả thành công!'
     } else {
-      await authorService.create(formData.value)
+      await authorService.create(payload)
+      alertType.value = 'info'
       alertMsg.value = 'Thêm tác giả thành công!'
     }
     closeModal()
     await fetchAuthors()
   } catch (error) {
-    alertMsg.value = error.response?.data?.message || 'Lỗi lưu dữ liệu: ' + error.message
+    modalError.value = error.response?.data?.message || 'Lỗi lưu dữ liệu: ' + error.message
   } finally {
     isSaving.value = false
   }
@@ -151,9 +189,11 @@ const deleteAuthor = async (id) => {
   if (!confirm('Bạn có chắc chắn muốn xóa tác giả này không?')) return
   try {
     await authorService.delete(id)
+    alertType.value = 'info'
     alertMsg.value = 'Đã xóa tác giả thành công!'
     await fetchAuthors()
   } catch (error) {
+    alertType.value = 'danger'
     alertMsg.value = error.response?.data?.message || 'Lỗi xóa tác giả: ' + error.message
   }
 }

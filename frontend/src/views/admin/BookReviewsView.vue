@@ -134,7 +134,7 @@
             <textarea v-model.trim="customReason" class="form-control" rows="3" maxlength="1000"
               :disabled="saving" required></textarea>
           </label>
-          <label v-else-if="decision" class="form-label d-block">
+          <label v-else-if="decision && !reasonRequired" class="form-label d-block">
             Ghi chú (không bắt buộc)
             <textarea v-model.trim="reason" class="form-control" rows="2" maxlength="1000" :disabled="saving"></textarea>
           </label>
