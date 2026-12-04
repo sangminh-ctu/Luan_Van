@@ -48,10 +48,6 @@ const User = sequelize.define('User', {
         allowNull: false,
         defaultValue: 0
     },
-    reward_points_balance: { 
-        type: DataTypes.INTEGER, 
-        defaultValue: 0 
-    },
     created_at: { 
         type: DataTypes.DATE, 
         defaultValue: DataTypes.NOW 

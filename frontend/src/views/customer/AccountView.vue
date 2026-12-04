@@ -917,7 +917,6 @@ const profile = ref({
   email: authStore.user?.email || '',
   phone: authStore.user?.phone || '',
   auth_provider: authStore.user?.auth_provider || 'local',
-  reward_points_balance: authStore.user?.reward_points_balance || 0,
 })
 
 const isGoogleAccount = computed(

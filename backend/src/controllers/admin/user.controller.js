@@ -12,7 +12,7 @@ const { ALL_ROLES, INTERNAL_ROLES, STAFF_ROLES, isInternalRole, isStaffRole, has
 const statuses = ['active', 'locked'];
 const groups = ['customer', 'staff', 'internal'];
 const listFields = ['user_id', 'full_name', 'email', 'phone', 'role', 'status', 'created_at'];
-const detailFields = [...listFields, 'reward_points_balance'];
+const detailFields = [...listFields];
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^(0|\+84)\d{9}$/;
@@ -272,8 +272,7 @@ exports.createStaff = async (req, res) => {
             password: hashedPassword,
             phone,
             role,
-            status: 'active',
-            reward_points_balance: 0
+            status: 'active'
         }, { transaction });
 
         const profile = await StaffProfile.create({

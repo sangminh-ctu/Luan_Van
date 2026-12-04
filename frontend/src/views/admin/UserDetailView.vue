@@ -113,10 +113,6 @@
               <span class="badge rounded-pill" :class="userStatusClass[user.status]">{{ userStatuses[user.status] }}</span>
             </dd>
           </div>
-          <div v-if="user.role === 'customer'" class="col-6 col-md-4 col-xl-3">
-            <dt class="small text-secondary">Điểm thưởng hiện có</dt>
-            <dd class="mb-0">{{ numberFormatter.format(user.reward_points_balance ?? 0) }} điểm</dd>
-          </div>
         </dl>
 
         <div v-if="lock" class="alert alert-danger mb-0 mt-4">

@@ -29,8 +29,7 @@ async function buildAuthUserPayload(user) {
         staff_code: staffProfile?.staff_code || null,
         department: staffProfile?.department || null,
         creator_name: staffProfile?.creator?.full_name || null,
-        permissions: getPermissionsForRole(user.role),
-        reward_points_balance: user.reward_points_balance
+        permissions: getPermissionsForRole(user.role)
     };
 }
 
@@ -78,8 +77,7 @@ exports.register = async (req, res) => {
             full_name: newUser.full_name,
             email: newUser.email,
             phone: newUser.phone,
-            role: newUser.role,
-            reward_points_balance: newUser.reward_points_balance
+            role: newUser.role
         };
 
         return res.status(201).json({ token, user: userResponse });
@@ -191,7 +189,7 @@ exports.me = async (req, res) => {
         const [orderStats] = await sequelize.query(
             `SELECT
                 COUNT(*) FILTER (WHERE order_status = 'delivered' AND payment_status = 'paid')::int AS order_count,
-                COALESCE(SUM(CASE WHEN order_status = 'delivered' AND payment_status = 'paid' THEN GREATEST(0, subtotal - voucher_discount_amount - points_discount) ELSE 0 END), 0)::numeric AS total_spent
+                COALESCE(SUM(CASE WHEN order_status = 'delivered' AND payment_status = 'paid' THEN GREATEST(0, subtotal - voucher_discount_amount) ELSE 0 END), 0)::numeric AS total_spent
              FROM orders
              WHERE user_id = :userId
                AND EXTRACT(YEAR FROM order_date) = EXTRACT(YEAR FROM CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')`,

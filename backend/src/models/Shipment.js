@@ -24,10 +24,6 @@ const Shipment = sequelize.define('Shipment', {
         type: DataTypes.STRING(30),
         allowNull: false,
         defaultValue: 'pending'
-    },
-    estimated_delivery: {
-        type: DataTypes.DATE,
-        allowNull: true
     }
 }, {
     tableName: 'shipment',

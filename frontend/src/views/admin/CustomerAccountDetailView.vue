@@ -53,15 +53,11 @@
             <dt class="small text-secondary">Số điện thoại</dt>
             <dd class="mb-0">{{ user.phone || '—' }}</dd>
           </div>
-          <div class="col-6 col-md-6 col-xl-2">
+          <div class="col-6 col-md-6 col-xl-3">
             <dt class="small text-secondary">Ngày đăng ký</dt>
             <dd class="mb-0">{{ formatUserDate(user.created_at) }}</dd>
           </div>
-          <div class="col-6 col-md-6 col-xl-2">
-            <dt class="small text-secondary">Điểm thưởng hiện có</dt>
-            <dd class="mb-0 fw-semibold text-primary">{{ numberFormatter.format(user.reward_points_balance ?? 0) }} điểm</dd>
-          </div>
-          <div class="col-6 col-md-6 col-xl-2">
+          <div class="col-6 col-md-6 col-xl-3">
             <dt class="small text-secondary">Trạng thái</dt>
             <dd class="mb-0">
               <span class="badge rounded-pill" :class="userStatusClass[user.status]">{{ userStatuses[user.status] }}</span>
@@ -221,7 +217,6 @@ const reason = ref('')
 const editForm = reactive({ full_name: '', phone: '' })
 
 const actionLabel = computed(() => (user.value?.status === 'locked' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'))
-const numberFormatter = new Intl.NumberFormat('vi-VN')
 const currencyFormatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 const orderStatuses = {
   processing: 'Chờ xác nhận',

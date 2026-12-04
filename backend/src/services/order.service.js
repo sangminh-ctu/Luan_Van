@@ -180,7 +180,6 @@ class OrderService {
       subtotal: Number(raw.subtotal || 0),
       shipping_fee: Number(raw.shipping_fee || 0),
       voucher_discount_amount: Number(raw.voucher_discount_amount || 0),
-      points_discount: Number(raw.points_discount || 0),
       total_amount: Number(raw.total_amount || 0),
       items: Array.isArray(raw.items)
         ? raw.items.map((item) => ({
@@ -531,10 +530,9 @@ class OrderService {
         lock: true,
       });
       const voucherDiscountAmount = applied.voucher_discount_amount;
-      const pointsDiscount = 0;
       const totalAmount = Math.max(
         0,
-        subtotal + shippingFee - voucherDiscountAmount - pointsDiscount,
+        subtotal + shippingFee - voucherDiscountAmount,
       );
       const actualQuote = {
         ...applied,
@@ -570,7 +568,6 @@ class OrderService {
               subtotal,
               shipping_fee: shippingFee,
               voucher_discount_amount: voucherDiscountAmount,
-              points_discount: pointsDiscount,
               total_amount: totalAmount,
               payment_method: rawPaymentMethod,
               payment_expires_at:
@@ -617,7 +614,6 @@ class OrderService {
           tracking_code: null,
           carrier_name: null,
           shipping_status: "pending",
-          estimated_delivery: null,
         },
         { transaction },
       );
@@ -1069,11 +1065,6 @@ class OrderService {
           shipmentUpdate.tracking_code =
             String(payload.tracking_code).trim() || null;
         }
-        if (payload.estimated_delivery) {
-          shipmentUpdate.estimated_delivery = new Date(
-            payload.estimated_delivery,
-          );
-        }
 
         const [, shipments] = await Shipment.update(shipmentUpdate, {
           where: { order_id: order.order_id },
@@ -1121,7 +1112,7 @@ class OrderService {
   }
 
   /**
-   * [ADMIN] Cập nhật riêng thông tin vận đơn (carrier_name, tracking_code, estimated_delivery)
+   * [ADMIN] Cập nhật riêng thông tin vận đơn (carrier_name, tracking_code)
    */
   async updateShipmentInfoByAdmin(orderId, payload = {}) {
     await sequelize.transaction(async (transaction) => {
@@ -1160,11 +1151,6 @@ class OrderService {
       }
       if (payload.tracking_code !== undefined) {
         shipment.tracking_code = String(payload.tracking_code).trim() || null;
-      }
-      if (payload.estimated_delivery !== undefined) {
-        shipment.estimated_delivery = payload.estimated_delivery
-          ? new Date(payload.estimated_delivery)
-          : null;
       }
       if (
         payload.shipping_status &&

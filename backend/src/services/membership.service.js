@@ -20,7 +20,7 @@ async function get(userId, { transaction, lockConfig = false } = {}) {
   if (tiers.length !== 3 || tiers[0].min_spend !== 0)
     throw new Error("Cấu hình hạng thành viên chưa sẵn sàng.");
   const [row] = await query(
-    `SELECT COALESCE(SUM(GREATEST(0, subtotal - voucher_discount_amount - points_discount)), 0) AS spend
+    `SELECT COALESCE(SUM(GREATEST(0, subtotal - voucher_discount_amount)), 0) AS spend
         FROM orders WHERE user_id = :userId AND order_status = 'delivered' AND payment_status = 'paid'`,
     { userId },
     transaction,
