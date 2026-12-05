@@ -14,7 +14,7 @@
       <table class="table align-middle">
         <thead><tr><th scope="col">Tài liệu</th><th scope="col">Phiên bản</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
         <tbody>
-          <tr v-for="doc in documents" :key="doc.id">
+          <tr v-for="doc in paginatedDocuments" :key="doc.id">
             <td>{{ doc.name }}</td><td>{{ doc.version }}</td><td>{{ doc.active ? 'Đang áp dụng' : 'Đã tắt' }}</td>
             <td>
               <div class="d-flex gap-2 flex-wrap">
@@ -29,6 +29,16 @@
         </tbody>
       </table>
     </div>
+    <div v-if="totalPages > 1" class="mt-3">
+      <BasePagination
+        :page="currentPage"
+        :total-pages="totalPages"
+        :total="documents.length"
+        item-label="tài liệu"
+        :disabled="busy"
+        @change="changePage"
+      />
+    </div>
     <section v-if="preview" class="card card-body mt-3">
       <div class="d-flex justify-content-between align-items-start">
         <h2 class="h6 text-break">{{ preview.name }}</h2>
@@ -40,16 +50,35 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import api from '@/services/api'
+import BasePagination from '@/components/common/BasePagination.vue'
 
+const PAGE_SIZE = 15
 const path = '/admin/chat-knowledge'
 const documents = ref([])
+const currentPage = ref(1)
 const preview = ref(null)
 const selected = ref(null)
 const fileInput = ref(null)
 const busy = ref(false)
 const error = ref('')
+
+const totalPages = computed(() => Math.max(1, Math.ceil(documents.value.length / PAGE_SIZE)))
+const paginatedDocuments = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return documents.value.slice(start, start + PAGE_SIZE)
+})
+
+watch(totalPages, (maxPage) => {
+  if (currentPage.value > maxPage) currentPage.value = maxPage
+})
+
+function changePage(newPage) {
+  if (newPage >= 1 && newPage <= totalPages.value) {
+    currentPage.value = newPage
+  }
+}
 
 async function run(action) {
   if (busy.value) return

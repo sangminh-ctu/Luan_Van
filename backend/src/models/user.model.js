@@ -8,16 +8,16 @@ const User = sequelize.define('User', {
         autoIncrement: true 
     },
     full_name: { 
-        type: DataTypes.STRING(150), 
+        type: DataTypes.STRING(100), 
         allowNull: false 
     },
     email: { 
-        type: DataTypes.STRING(150), 
+        type: DataTypes.STRING(100), 
         allowNull: false, 
         unique: true 
     },
     password: { 
-        type: DataTypes.STRING(255), 
+        type: DataTypes.STRING(100), 
         allowNull: true 
     },
     google_id: {

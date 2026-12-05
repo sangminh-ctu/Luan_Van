@@ -273,16 +273,24 @@
             >
               <i class="bi bi-chevron-left me-1"></i>Trước
             </button>
-            <button
-              v-for="pageNum in pagination.totalPages"
-              :key="pageNum"
-              type="button"
-              class="btn btn-sm px-3 fw-semibold"
-              :class="pagination.page === pageNum ? 'btn-danger text-white' : 'btn-light border text-secondary'"
-              @click="changePage(pageNum)"
-            >
-              {{ pageNum }}
-            </button>
+            <template v-for="item in visiblePages" :key="item">
+              <span
+                v-if="typeof item === 'string'"
+                class="px-2 text-secondary fw-semibold user-select-none"
+                aria-hidden="true"
+              >
+                ...
+              </span>
+              <button
+                v-else
+                type="button"
+                class="btn btn-sm px-3 fw-semibold"
+                :class="pagination.page === item ? 'btn-danger text-white' : 'btn-light border text-secondary'"
+                @click="changePage(item)"
+              >
+                {{ item }}
+              </button>
+            </template>
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary px-3"
@@ -429,6 +437,25 @@ const pagination = reactive({
   page: 1,
   limit: 5,
   totalPages: 1
+});
+
+const visiblePages = computed(() => {
+  const total = pagination.totalPages;
+  const current = pagination.page;
+  const maxVisible = 5;
+  if (total <= maxVisible) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const half = Math.floor(maxVisible / 2);
+  const start = Math.max(1, Math.min(current - half, total - maxVisible + 1));
+  const end = start + maxVisible - 1;
+  const pages = [];
+  if (start > 1) pages.push('ellipsis-left');
+  for (let i = start; i <= end; i++) {
+    pages.push(i);
+  }
+  if (end < total) pages.push('ellipsis-right');
+  return pages;
 });
 
 const placedOrderCode = computed(() => route.query.placed || '');

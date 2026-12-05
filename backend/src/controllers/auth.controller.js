@@ -9,6 +9,7 @@ const membershipService = require('../services/membership.service');
 const voucherService = require('../services/voucher.service');
 const googleAuthService = require('../services/google-auth.service');
 const realtime = require('../services/realtime.service');
+const passwordResetService = require('../services/password-reset.service');
 
 async function buildAuthUserPayload(user) {
     const staffProfile = isInternalRole(user.role)
@@ -49,8 +50,9 @@ exports.register = async (req, res) => {
         if (!emailRegex.test(email)) {
             return res.status(400).json({ message: "Email không đúng định dạng" });
         }
-        if (password.length < 6) {
-            return res.status(400).json({ message: "Mật khẩu phải từ 6 ký tự trở lên" });
+        const registerPasswordErr = passwordResetService.validatePasswordRules(String(password));
+        if (registerPasswordErr) {
+            return res.status(400).json({ message: registerPasswordErr });
         }
         if (phone && !phoneRegex.test(phone)) {
             return res.status(400).json({ message: "Số điện thoại không hợp lệ" });
@@ -291,8 +293,9 @@ exports.changePassword = async (req, res) => {
         if (!current_password || !new_password) {
             return res.status(400).json({ message: "Vui lòng nhập mật khẩu hiện tại và mật khẩu mới" });
         }
-        if (String(new_password).length < 6 || String(new_password).length > 100) {
-            return res.status(400).json({ message: "Mật khẩu mới phải từ 6 đến 100 ký tự" });
+        const changePasswordErr = passwordResetService.validatePasswordRules(String(new_password));
+        if (changePasswordErr) {
+            return res.status(400).json({ message: changePasswordErr });
         }
         if (String(new_password) === String(current_password)) {
             return res.status(400).json({ message: "Mật khẩu mới phải khác mật khẩu hiện tại" });
@@ -402,5 +405,80 @@ exports.googleLogin = async (req, res) => {
     } catch (error) {
         console.error("Google Login Error:", error);
         return res.status(500).json({ message: "Lỗi máy chủ nội bộ" });
+    }
+};
+
+function handlePasswordResetError(res, error, label) {
+    if (error && error.status && error.status < 500) {
+        const body = { message: error.message };
+        if (error.retryAfter !== undefined) {
+            res.set('Retry-After', String(error.retryAfter));
+            body.retry_after = error.retryAfter;
+        }
+        if (error.remainingAttempts !== undefined) {
+            body.remaining_attempts = error.remainingAttempts;
+        }
+        return res.status(error.status).json(body);
+    }
+    if (error && error.status === 503) {
+        return res.status(503).json({ message: error.message });
+    }
+    console.error(`${label}:`, error);
+    return res.status(500).json({ message: "Lỗi máy chủ nội bộ" });
+}
+
+exports.forgotPassword = async (req, res) => {
+    try {
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        if (!email || !emailRegex.test(email)) {
+            return res.status(400).json({ message: "Email không đúng định dạng" });
+        }
+        const result = await passwordResetService.requestOtp(email);
+        return res.status(200).json(result);
+    } catch (error) {
+        return handlePasswordResetError(res, error, 'Forgot Password Error');
+    }
+};
+
+exports.verifyOtp = async (req, res) => {
+    try {
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const otp = req.body?.otp !== undefined && req.body?.otp !== null ? String(req.body.otp).trim() : '';
+        if (!email || !emailRegex.test(email)) {
+            return res.status(400).json({ message: "Email không đúng định dạng" });
+        }
+        if (!/^\d{6}$/.test(otp)) {
+            return res.status(400).json({ message: "Mã OTP phải gồm đúng 6 chữ số" });
+        }
+        const result = await passwordResetService.verifyOtp(email, otp);
+        return res.status(200).json(result);
+    } catch (error) {
+        return handlePasswordResetError(res, error, 'Verify OTP Error');
+    }
+};
+
+exports.resetPassword = async (req, res) => {
+    try {
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const otp = req.body?.otp !== undefined && req.body?.otp !== null ? String(req.body.otp).trim() : '';
+        const newPassword = req.body?.new_password;
+
+        if (!email || !emailRegex.test(email)) {
+            return res.status(400).json({ message: "Email không đúng định dạng" });
+        }
+        if (!/^\d{6}$/.test(otp)) {
+            return res.status(400).json({ message: "Mã OTP phải gồm đúng 6 chữ số" });
+        }
+        const passwordErr = passwordResetService.validatePasswordRules(
+            typeof newPassword === 'string' ? newPassword : null
+        );
+        if (passwordErr) {
+            return res.status(400).json({ message: passwordErr });
+        }
+
+        const result = await passwordResetService.resetPassword(email, otp, newPassword);
+        return res.status(200).json(result);
+    } catch (error) {
+        return handlePasswordResetError(res, error, 'Reset Password Error');
     }
 };

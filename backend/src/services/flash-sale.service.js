@@ -188,8 +188,8 @@ async function action(saleId, actionName) {
 }
 async function list(query = {}) {
   const page = Math.max(1, Number(query.page) || 1),
-    limit = 10;
-  if (!Number.isInteger(page)) fail("Trang không hợp lệ");
+    limit = Math.min(100, Math.max(1, Number(query.limit) || 15));
+  if (!Number.isInteger(page) || !Number.isInteger(limit)) fail("Tham số phân trang không hợp lệ");
   const { count, rows } = await FlashSale.findAndCountAll({
     order: [
       ["start_at", "DESC"],

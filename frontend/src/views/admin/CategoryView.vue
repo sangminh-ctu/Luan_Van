@@ -41,7 +41,7 @@
             <tr v-else-if="categories.length === 0">
               <td colspan="5" class="text-center py-4 text-muted">Chưa có dữ liệu thể loại.</td>
             </tr>
-            <tr v-else v-for="cat in categories" :key="cat.category_id">
+            <tr v-else v-for="cat in paginatedCategories" :key="cat.category_id">
               <td class="ps-4">
                 <div class="cat-thumb-preview bg-light rounded-3 border d-flex align-items-center justify-content-center overflow-hidden">
                   <img
@@ -83,6 +83,16 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="totalPages > 1" class="card-footer bg-white border-0 py-3">
+        <BasePagination
+          :page="currentPage"
+          :total-pages="totalPages"
+          :total="categories.length"
+          item-label="thể loại"
+          :disabled="isLoading"
+          @change="changePage"
+        />
       </div>
     </div>
 
@@ -175,14 +185,34 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, computed } from 'vue'
 import { categoryService } from '@/services/adminService'
 import { formatImageUrl } from '@/utils/imageHelper'
+import BasePagination from '@/components/common/BasePagination.vue'
+
+const PAGE_SIZE = 15
+const currentPage = ref(1)
 
 const categories = ref([])
 const isLoading = ref(false)
 const alertMsg = ref('')
 const togglingId = ref(null)
+
+const totalPages = computed(() => Math.max(1, Math.ceil(categories.value.length / PAGE_SIZE)))
+const paginatedCategories = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return categories.value.slice(start, start + PAGE_SIZE)
+})
+
+watch(totalPages, (maxPage) => {
+  if (currentPage.value > maxPage) currentPage.value = maxPage
+})
+
+const changePage = (newPage) => {
+  if (newPage >= 1 && newPage <= totalPages.value) {
+    currentPage.value = newPage
+  }
+}
 
 // Modal state
 const showModal = ref(false)

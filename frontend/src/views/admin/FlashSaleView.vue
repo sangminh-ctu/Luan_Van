@@ -310,21 +310,15 @@
           </tbody>
         </table>
       </div>
-      <div class="card-footer bg-white d-flex align-items-center justify-content-end gap-3">
-        <button
-          class="btn btn-outline-secondary btn-sm"
-          :disabled="page <= 1 || loading"
-          @click="load(page - 1)"
-        >
-          Trước</button
-        ><span class="small">{{ page }}/{{ pages }}</span
-        ><button
-          class="btn btn-outline-secondary btn-sm"
-          :disabled="page >= pages || loading"
-          @click="load(page + 1)"
-        >
-          Sau
-        </button>
+      <div v-if="pages > 1" class="card-footer bg-white py-3">
+        <BasePagination
+          :page="page"
+          :total-pages="pages"
+          :total="totalSales"
+          item-label="chương trình"
+          :disabled="loading"
+          @change="load"
+        />
       </div>
     </div>
 
@@ -487,9 +481,11 @@
 import { ref, computed, onMounted, nextTick, onBeforeUnmount } from 'vue'
 import { flashSaleService } from '@/services/flashSaleService'
 import { bookService } from '@/services/adminService'
+import BasePagination from '@/components/common/BasePagination.vue'
 const sales = ref([]),
   page = ref(1),
   pages = ref(1),
+  totalSales = ref(0),
   loading = ref(false),
   busy = ref(false),
   error = ref(''),
@@ -551,10 +547,11 @@ async function load(p = page.value) {
   loading.value = true
   error.value = ''
   try {
-    const r = await flashSaleService.list({ page: p })
+    const r = await flashSaleService.list({ page: p, limit: 15 })
     sales.value = r.sales
     page.value = r.pagination.page
     pages.value = r.pagination.totalPages
+    totalSales.value = r.pagination.total ?? r.sales.length
   } catch (e) {
     error.value = e.response?.data?.message || 'Không thể tải chương trình.'
   } finally {

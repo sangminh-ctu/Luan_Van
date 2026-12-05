@@ -1,7 +1,8 @@
 import api from './api';
 
 export const dashboardService = {
-    getOverview: (params, signal) => api.get('/admin/dashboard', { params, signal }).then(res => res.data)
+    getOverview: (params, signal) => api.get('/admin/dashboard', { params, signal }).then(res => res.data),
+    getYears: (signal) => api.get('/admin/dashboard/years', { signal }).then(res => res.data)
 };
 
 export const adminUserService = {

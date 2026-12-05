@@ -177,32 +177,16 @@
       <!-- Phân trang -->
       <div
         v-if="pagination.totalPages > 1"
-        class="card-footer bg-white d-flex align-items-center justify-content-between py-3 px-4"
+        class="card-footer bg-white py-3 px-4"
       >
-        <span class="small text-secondary">
-          Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng
-        </span>
-        <div class="btn-group btn-group-sm">
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            :disabled="pagination.page <= 1"
-            @click="changePage(pagination.page - 1)"
-          >
-            Trước
-          </button>
-          <button type="button" class="btn btn-light border disabled">
-            Trang {{ pagination.page }} / {{ pagination.totalPages }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            :disabled="pagination.page >= pagination.totalPages"
-            @click="changePage(pagination.page + 1)"
-          >
-            Sau
-          </button>
-        </div>
+        <BasePagination
+          :page="pagination.page"
+          :total-pages="pagination.totalPages"
+          :total="pagination.total"
+          item-label="đơn hàng"
+          :disabled="isLoading"
+          @change="changePage"
+        />
       </div>
     </div>
   </div>
@@ -212,6 +196,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRealtimeSync } from '@/composables/useRealtimeSync';
 import { adminOrderService } from '@/services/orderService';
+import BasePagination from '@/components/common/BasePagination.vue';
 
 const orders = ref([]);
 const isLoading = ref(false);
@@ -221,13 +206,13 @@ const filters = reactive({
   status: 'all',
   payment_status: 'all',
   page: 1,
-  limit: 10
+  limit: 15
 });
 
 const pagination = reactive({
   total: 0,
   page: 1,
-  limit: 10,
+  limit: 15,
   totalPages: 1
 });
 

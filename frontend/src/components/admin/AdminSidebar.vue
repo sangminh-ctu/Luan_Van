@@ -109,27 +109,44 @@
         <ul v-show="openMenu.users" class="nav flex-column ms-3 mt-1">
           <li class="nav-item">
             <router-link to="/admin/users/customers" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light">
-              <i class="bi bi-person me-1"></i>Tài khoản khách hàng
+              <i class="bi bi-dash me-1"></i> Tài khoản khách hàng
             </router-link>
           </li>
           <li v-if="authStore.hasPermission('users.manage')" class="nav-item">
             <router-link to="/admin/users/staff" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light">
-              <i class="bi bi-person-badge me-1"></i>Tài khoản nhân viên
+              <i class="bi bi-dash me-1"></i> Tài khoản nhân viên
             </router-link>
           </li>
         </ul>
+      </li>
+
+      <!-- Hỗ trợ trực tuyến (Live Chat) -->
+      <li v-if="authStore.hasPermission('support.chat')" class="nav-item mb-1">
+        <router-link
+          to="/admin/support-chat"
+          class="nav-link text-dark d-flex justify-content-between align-items-center custom-nav-link"
+          active-class="active shadow-sm text-white"
+        >
+          <span><i class="bi bi-headset me-2"></i> Hỗ trợ trực tuyến</span>
+          <span
+            v-if="unreadSupportCount > 0"
+            class="badge rounded-pill bg-danger"
+          >
+            {{ unreadSupportCount > 99 ? '99+' : unreadSupportCount }}
+          </span>
+        </router-link>
       </li>
 
       <!-- Khuyến mãi -->
       <li v-if="authStore.hasPermission('promotions.manage')" class="nav-item mb-1">
         <a href="#" class="nav-link text-dark d-flex justify-content-between align-items-center custom-nav-link" @click.prevent="openMenu.promotions = !openMenu.promotions">
           <span><i class="bi bi-ticket-perforated me-2"></i> Khuyến mãi</span>
-          <i class="bi" :class="openMenu.promotions ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+          <i class="bi" :class="openMenu.promotions ? 'bi-chevron-down' : 'bi-chevron-right'" style="font-size: 12px;"></i>
         </a>
         <ul v-show="openMenu.promotions" class="nav flex-column ms-3 mt-1">
-          <li><router-link to="/admin/membership-tiers" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-award me-1"></i>Hạng thành viên</router-link></li>
-          <li><router-link to="/admin/vouchers" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i>Mã giảm giá</router-link></li>
-          <li><router-link to="/admin/flash-sales" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-lightning-charge me-1"></i>Flash Sale</router-link></li>
+          <li class="nav-item"><router-link to="/admin/membership-tiers" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i> Hạng thành viên</router-link></li>
+          <li class="nav-item"><router-link to="/admin/vouchers" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i> Mã giảm giá</router-link></li>
+          <li class="nav-item"><router-link to="/admin/flash-sales" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i> Flash Sale</router-link></li>
         </ul>
       </li>
 
@@ -140,9 +157,9 @@
           <i class="bi" :class="openMenu.settings ? 'bi-chevron-down' : 'bi-chevron-right'" style="font-size: 12px;"></i>
         </button>
         <ul id="admin-settings-menu" class="nav flex-column ms-3 mt-1" v-show="openMenu.settings">
-          <li class="nav-item"><router-link to="/admin/site-config" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i>Sách theo tháng</router-link></li>
-          <li class="nav-item"><router-link to="/admin/category-config" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-grid me-1"></i>Danh mục trang chủ</router-link></li>
-          <li class="nav-item"><router-link to="/admin/chat-knowledge" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i>Tài liệu chatbot</router-link></li>
+          <li class="nav-item"><router-link to="/admin/site-config" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i> Sách theo tháng</router-link></li>
+          <li class="nav-item"><router-link to="/admin/category-config" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i> Danh mục trang chủ</router-link></li>
+          <li class="nav-item"><router-link to="/admin/chat-knowledge" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light"><i class="bi bi-dash me-1"></i> Tài liệu chatbot</router-link></li>
         </ul>
       </li>
     </ul>
@@ -174,13 +191,38 @@
 </template>
 
 <script setup>
-import { computed, reactive, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { userRoles } from '@/utils/adminUsers'
+import { supportChatService } from '@/services/supportChatService'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 
 const authStore = useAuthStore()
 const route = useRoute()
+
+const unreadSupportCount = ref(0)
+
+async function fetchSupportUnreadCount() {
+  if (!authStore.isLoggedIn || !authStore.hasPermission('support.chat')) {
+    unreadSupportCount.value = 0
+    return
+  }
+  try {
+    const res = await supportChatService.getAdminUnreadCount()
+    unreadSupportCount.value = Number(res?.unread_conversations || 0)
+  } catch {
+    // ignore background badge refresh errors
+  }
+}
+
+useRealtimeSync(['admin.support_chat.updated'], fetchSupportUnreadCount, {
+  debounceMs: 120,
+  jitterMaxMs: 80,
+  pollIntervalMs: 20000,
+})
+
+onMounted(fetchSupportUnreadCount)
 
 const roleLabel = computed(() => userRoles[authStore.user?.role] || 'Nội bộ')
 const homeRoute = computed(() => (authStore.hasPermission('dashboard.view') ? '/admin' : '/admin/inventory'))

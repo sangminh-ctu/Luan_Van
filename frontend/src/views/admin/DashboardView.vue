@@ -5,20 +5,24 @@
       <div>
         <h1 class="h3 fw-bold text-dark mb-1">Tổng quan kinh doanh</h1>
         <p class="text-secondary small mb-0">
-          <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ currentDate }}
+          <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
+          <strong class="text-dark fw-semibold">{{ periodSubtitle }}</strong>
+          <span class="mx-1">·</span>
+          <span>{{ currentDate }}</span>
         </p>
       </div>
 
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <div class="btn-group btn-group-sm shadow-sm" role="group" aria-label="Chọn khoảng thời gian">
+        <div class="btn-group btn-group-sm shadow-sm" role="group" aria-label="Chọn khoảng thời gian nhanh">
           <button
             v-for="item in rangeOptions"
             :key="item.value"
             type="button"
             class="btn fw-semibold"
-            :class="selectedRange === item.value ? 'btn-primary' : 'btn-white bg-white border text-secondary'"
+            :class="isQuickRangeActive(item.value) ? 'btn-primary' : 'btn-white bg-white border text-secondary'"
+            :aria-pressed="isQuickRangeActive(item.value)"
             :disabled="loading"
-            @click="changeRange(item.value)"
+            @click="selectQuickRange(item.value)"
           >
             {{ item.label }}
           </button>
@@ -26,14 +30,87 @@
 
         <button
           type="button"
-          class="btn btn-sm btn-outline-secondary shadow-sm"
+          class="btn btn-sm fw-semibold shadow-sm"
+          :class="isCustomRangeActive || showCustomRange ? 'btn-primary' : 'btn-white bg-white border text-secondary'"
+          :aria-expanded="showCustomRange"
+          aria-controls="dashboard-custom-range-panel"
           :disabled="loading"
-          @click="loadDashboard"
+          @click="toggleCustomRangePanel"
+        >
+          <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>Tùy chọn
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary shadow-sm"
+          aria-label="Làm mới dữ liệu tổng quan"
+          :disabled="loading"
+          @click="loadDashboard()"
         >
           <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Làm mới
         </button>
       </div>
     </header>
+
+    <!-- Panel chọn khoảng ngày Từ–Đến -->
+    <section
+      v-if="showCustomRange"
+      id="dashboard-custom-range-panel"
+      aria-label="Chọn khoảng ngày tùy chọn"
+      class="card border-0 shadow-sm rounded-4 mb-4"
+    >
+      <div class="card-body py-3 px-3 px-lg-4">
+        <form class="row g-2 align-items-end" novalidate @submit.prevent="applyCustomRange">
+          <div class="col-12 col-sm-auto">
+            <label for="dashboard-date-from" class="form-label small fw-semibold text-secondary mb-1">
+              Từ ngày
+            </label>
+            <input
+              id="dashboard-date-from"
+              v-model="customRangeForm.from"
+              type="date"
+              class="form-control form-control-sm"
+              :class="{ 'is-invalid': !!customRangeError }"
+              :max="customRangeForm.to || undefined"
+              @input="validateCustomRangeInput"
+            />
+          </div>
+          <div class="col-12 col-sm-auto">
+            <label for="dashboard-date-to" class="form-label small fw-semibold text-secondary mb-1">
+              Đến ngày
+            </label>
+            <input
+              id="dashboard-date-to"
+              v-model="customRangeForm.to"
+              type="date"
+              class="form-control form-control-sm"
+              :class="{ 'is-invalid': !!customRangeError }"
+              :min="customRangeForm.from || undefined"
+              @input="validateCustomRangeInput"
+            />
+          </div>
+          <div class="col-12 col-sm-auto d-flex align-items-center gap-2">
+            <button
+              type="submit"
+              class="btn btn-sm btn-primary fw-semibold px-3"
+              :disabled="loading || !!customRangeError"
+            >
+              Áp dụng
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-light border text-secondary"
+              @click="showCustomRange = false"
+            >
+              Đóng
+            </button>
+          </div>
+        </form>
+        <div v-if="customRangeError" class="text-danger small mt-2" role="alert">
+          <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ customRangeError }}
+        </div>
+      </div>
+    </section>
 
     <div v-if="loading && !data" class="text-center text-secondary py-5" role="status">
       <div class="spinner-border text-primary mb-2" role="status"></div>
@@ -59,7 +136,8 @@
             icon="bi-cash-stack"
             tone="success"
             :trend="data.kpis.revenue_growth_percent"
-            subtitle="So với kỳ trước"
+            show-comparison
+            :subtitle="data.kpis.revenue_growth_percent === null ? '' : 'So với kỳ trước'"
           />
         </div>
         <div class="col-12 col-md-4">
@@ -69,6 +147,7 @@
             icon="bi-truck"
             tone="danger"
             :trend="data.kpis.import_cost_growth_percent"
+            show-comparison
             :subtitle="`${data.kpis.completed_imports_count} phiếu nhập đã hoàn tất`"
             to="/admin/stock-receipts"
             link-label="Phiếu kho"
@@ -94,6 +173,7 @@
             icon="bi-bag-check"
             tone="primary"
             :trend="data.kpis.orders_growth_percent"
+            show-comparison
             :subtitle="`${data.kpis.pending_orders_count} đơn chờ xác nhận`"
             to="/admin/orders"
             link-label="Xử lý"
@@ -164,7 +244,15 @@
                   </div>
                 </div>
               </div>
-              <div style="height: 310px; position: relative;">
+              <div
+                v-if="!hasMainChartData"
+                class="d-flex flex-column align-items-center justify-content-center text-secondary small"
+                style="height: 310px;"
+              >
+                <i class="bi bi-bar-chart fs-2 mb-2 opacity-50" aria-hidden="true"></i>
+                <span>Chưa có dữ liệu trong khoảng này</span>
+              </div>
+              <div v-else style="height: 310px; position: relative;">
                 <canvas ref="revenueCanvas"></canvas>
               </div>
             </div>
@@ -175,10 +263,10 @@
           <section class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-3 p-lg-4 d-flex flex-column">
               <h2 class="h6 fw-bold text-dark mb-1">Trạng thái đơn hàng</h2>
-              <small class="text-secondary mb-3">Phân bổ đơn hàng trong {{ currentRangeLabel.toLowerCase() }}</small>
+              <small class="text-secondary mb-3">Phân bổ đơn hàng ({{ currentRangeLabel }})</small>
 
               <div v-if="totalStatusOrders === 0" class="text-center text-secondary my-auto py-4 small">
-                Chưa có đơn hàng nào trong khoảng thời gian này.
+                Chưa có dữ liệu trong khoảng này
               </div>
               <template v-else>
                 <div style="height: 210px; position: relative;" class="mb-3">
@@ -302,7 +390,7 @@
               <!-- Tab Top sách bán chạy -->
               <template v-if="sideTab === 'top_books'">
                 <div v-if="!data.top_books.length" class="text-center text-secondary py-4 small">
-                  Chưa có dữ liệu sách bán ra trong kỳ này.
+                  Chưa có dữ liệu trong khoảng này
                 </div>
                 <div v-else class="list-group list-group-flush">
                   <div
@@ -370,7 +458,7 @@
               <!-- Tab Phiếu nhập kho đã chi -->
               <template v-else>
                 <div v-if="!data.recent_imports?.length" class="text-center text-secondary py-4 small">
-                  Chưa có phiếu nhập kho nào hoàn tất.
+                  Chưa có dữ liệu trong khoảng này
                 </div>
                 <template v-else>
                   <div class="list-group list-group-flush mb-3">
@@ -406,7 +494,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   ArcElement,
   BarController,
@@ -457,7 +545,18 @@ const STATUS_META = [
   { key: 'cancelled', label: 'Đã hủy', color: '#ef4444', badge: 'text-bg-danger' },
 ]
 
-const selectedRange = ref('7d')
+const filter = reactive({
+  range: '7d',
+  year: null,
+  from: null,
+  to: null,
+})
+const showCustomRange = ref(false)
+const customRangeForm = reactive({
+  from: '',
+  to: '',
+})
+const customRangeError = ref('')
 const chartMode = ref('finance')
 const sideTab = ref('top_books')
 const loading = ref(true)
@@ -469,6 +568,23 @@ const statusCanvas = ref(null)
 let revenueChart = null
 let statusChart = null
 let activeController = null
+let latestRequestId = 0
+
+function isQuickRangeActive(rangeValue) {
+  return filter.year === null && !filter.from && !filter.to && filter.range === rangeValue
+}
+
+const isCustomRangeActive = computed(() => Boolean(filter.from && filter.to))
+
+function buildQueryParams() {
+  if (filter.from && filter.to) {
+    return { from: filter.from, to: filter.to }
+  }
+  if (filter.year !== null) {
+    return { range: 'year', year: filter.year }
+  }
+  return { range: filter.range || '7d' }
+}
 
 const currentDate = computed(() =>
   new Date().toLocaleDateString('vi-VN', {
@@ -479,9 +595,45 @@ const currentDate = computed(() =>
   })
 )
 
-const currentRangeLabel = computed(
-  () => rangeOptions.find((item) => item.value === selectedRange.value)?.label || '7 ngày'
-)
+function formatIsoToDisplay(isoDate) {
+  if (!isoDate || typeof isoDate !== 'string') return ''
+  const parts = isoDate.split('-')
+  if (parts.length !== 3) return isoDate
+  return `${parts[2]}/${parts[1]}/${parts[0]}`
+}
+
+const periodSubtitle = computed(() => {
+  if (filter.from && filter.to) {
+    return `Dữ liệu từ ${formatIsoToDisplay(filter.from)} đến ${formatIsoToDisplay(filter.to)}`
+  }
+  if (filter.year !== null) {
+    return `Dữ liệu năm ${filter.year}`
+  }
+  if (filter.range === '7d') return 'Dữ liệu 7 ngày gần nhất'
+  if (filter.range === '30d') return 'Dữ liệu 30 ngày gần nhất'
+  if (filter.range === 'month') return 'Dữ liệu tháng này'
+  if (filter.range === 'year') return 'Dữ liệu năm nay'
+  return 'Dữ liệu 7 ngày gần nhất'
+})
+
+const currentRangeLabel = computed(() => {
+  if (filter.from && filter.to) {
+    return `từ ${formatIsoToDisplay(filter.from)} đến ${formatIsoToDisplay(filter.to)}`
+  }
+  if (filter.year !== null) {
+    return `năm ${filter.year}`
+  }
+  return rangeOptions.find((item) => item.value === filter.range)?.label || '7 ngày'
+})
+
+const hasMainChartData = computed(() => {
+  const series = data.value?.revenue_series || []
+  if (!series.length) return false
+  if (chartMode.value === 'finance') {
+    return series.some((item) => Number(item.revenue || 0) > 0 || Number(item.import_cost || 0) > 0)
+  }
+  return series.some((item) => Number(item.order_count || 0) > 0)
+})
 
 const lowAndOutCount = computed(
   () => (data.value?.kpis?.low_stock_count || 0) + (data.value?.kpis?.out_of_stock_count || 0)
@@ -548,15 +700,27 @@ function destroyCharts() {
   }
 }
 
+function formatAxisLabel(item, granularity) {
+  if (item?.date_key && typeof item.date_key === 'string') {
+    const [y, m, d] = item.date_key.split('-')
+    if (y && m && d) {
+      if (granularity === 'month') return `${m}/${y}`
+      return `${d}/${m}`
+    }
+  }
+  return item?.label || ''
+}
+
 function renderMainChart() {
   if (revenueChart) {
     revenueChart.destroy()
     revenueChart = null
   }
-  if (!data.value || !revenueCanvas.value) return
+  if (!data.value || !hasMainChartData.value || !revenueCanvas.value) return
 
   const series = data.value.revenue_series || []
-  const labels = series.map((item) => item.label)
+  const granularity = data.value.granularity || 'day'
+  const labels = series.map((item) => formatAxisLabel(item, granularity))
 
   if (chartMode.value === 'finance') {
     revenueChart = new Chart(revenueCanvas.value, {
@@ -718,28 +882,29 @@ function renderCharts() {
 }
 
 async function loadDashboard({ silent = false } = {}) {
+  const reqId = ++latestRequestId
   activeController?.abort()
-  activeController = new AbortController()
+  const controller = new AbortController()
+  activeController = controller
+
   if (!silent) {
     loading.value = true
     error.value = ''
   }
   try {
-    const result = await dashboardService.getOverview(
-      { range: selectedRange.value },
-      activeController.signal
-    )
-    if (activeController.signal.aborted) return
+    const result = await dashboardService.getOverview(buildQueryParams(), controller.signal)
+    if (reqId !== latestRequestId || controller.signal.aborted) return
     data.value = result
     error.value = ''
     await nextTick()
+    if (reqId !== latestRequestId) return
     renderCharts()
   } catch (cause) {
-    if (!activeController.signal.aborted && !silent) {
+    if (reqId === latestRequestId && !controller.signal.aborted && !silent) {
       error.value = cause.response?.data?.message || 'Không thể tải dữ liệu tổng quan.'
     }
   } finally {
-    if (!activeController.signal.aborted) {
+    if (reqId === latestRequestId && !controller.signal.aborted) {
       loading.value = false
     }
   }
@@ -747,9 +912,63 @@ async function loadDashboard({ silent = false } = {}) {
 
 useRealtimeSync(['admin.orders.updated', 'admin.inventory.updated'], () => loadDashboard({ silent: true }))
 
-function changeRange(range) {
-  if (selectedRange.value === range) return
-  selectedRange.value = range
+function selectQuickRange(range) {
+  showCustomRange.value = false
+  customRangeError.value = ''
+  if (isQuickRangeActive(range)) return
+  filter.range = range
+  filter.year = null
+  filter.from = null
+  filter.to = null
+  loadDashboard()
+}
+
+function toggleCustomRangePanel() {
+  showCustomRange.value = !showCustomRange.value
+  customRangeError.value = ''
+  if (showCustomRange.value) {
+    customRangeForm.from = filter.from || data.value?.period?.from || ''
+    customRangeForm.to = filter.to || data.value?.period?.to || ''
+  }
+}
+
+function validateCustomRangeInput() {
+  customRangeError.value = ''
+  const from = customRangeForm.from?.trim()
+  const to = customRangeForm.to?.trim()
+  if (!from || !to) return true
+  if (from > to) {
+    customRangeError.value = 'Ngày bắt đầu không được lớn hơn ngày kết thúc.'
+    return false
+  }
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  const maxAllowed = Date.UTC(fy + 5, fm - 1, fd)
+  const toUtc = Date.UTC(ty, tm - 1, td)
+  if (toUtc > maxAllowed) {
+    customRangeError.value = 'Khoảng thời gian lọc tối đa là 5 năm.'
+    return false
+  }
+  return true
+}
+
+function applyCustomRange() {
+  const from = customRangeForm.from?.trim()
+  const to = customRangeForm.to?.trim()
+  if (!from || !to) {
+    customRangeError.value = 'Vui lòng chọn đầy đủ cả Từ ngày và Đến ngày.'
+    return
+  }
+  if (!validateCustomRangeInput()) return
+  selectCustomRange(from, to)
+}
+
+function selectCustomRange(from, to) {
+  if (!from || !to) return
+  filter.range = null
+  filter.year = null
+  filter.from = from
+  filter.to = to
   loadDashboard()
 }
 
@@ -759,7 +978,9 @@ function switchChartMode(mode) {
   nextTick(renderMainChart)
 }
 
-onMounted(loadDashboard)
+onMounted(() => {
+  loadDashboard()
+})
 onBeforeUnmount(() => {
   activeController?.abort()
   destroyCharts()

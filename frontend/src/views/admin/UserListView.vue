@@ -154,14 +154,16 @@
             </tbody>
           </table>
         </div>
-        <nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3" aria-label="Phân trang người dùng">
-          <span class="small text-secondary">{{ firstResult }}–{{ lastResult }} / {{ total }} tài khoản</span>
-          <div class="d-flex align-items-center gap-2">
-            <button class="btn btn-sm btn-outline-secondary" type="button" :disabled="page <= 1" @click="goToPage(page - 1)">Trước</button>
-            <span class="small">Trang {{ page }} / {{ pageCount }}</span>
-            <button class="btn btn-sm btn-outline-secondary" type="button" :disabled="page >= pageCount" @click="goToPage(page + 1)">Sau</button>
-          </div>
-        </nav>
+        <div v-if="pageCount > 1" class="mt-3">
+          <BasePagination
+            :page="page"
+            :total-pages="pageCount"
+            :total="total"
+            item-label="tài khoản"
+            :disabled="loading"
+            @change="goToPage"
+          />
+        </div>
       </template>
     </div>
   </section>
@@ -292,6 +294,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminUserService } from '@/services/adminService'
 import { useAuthStore } from '@/stores/authStore'
+import BasePagination from '@/components/common/BasePagination.vue'
 import {
   formatUserDate,
   internalRoles,
@@ -308,7 +311,7 @@ const authStore = useAuthStore()
 const canManageUsers = computed(() => authStore.hasPermission('users.manage'))
 
 const filters = reactive({ q: '', role: '', status: '' })
-const pageSize = 20
+const pageSize = 15
 const users = ref([])
 const total = ref(0)
 const loading = ref(true)

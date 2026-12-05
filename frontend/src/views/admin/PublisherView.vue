@@ -35,7 +35,7 @@
             <tr v-else-if="publishers.length === 0">
               <td colspan="4" class="text-center py-4 text-muted">Chưa có dữ liệu nhà xuất bản.</td>
             </tr>
-            <tr v-else v-for="pub in publishers" :key="pub.publisher_id">
+            <tr v-else v-for="pub in paginatedPublishers" :key="pub.publisher_id">
               <td class="ps-4">
                 <span v-if="pub.publisher_code" class="badge bg-light text-secondary border px-2 py-1">{{ pub.publisher_code }}</span>
                 <span v-else class="text-warning small fst-italic">Chưa có mã</span>
@@ -53,6 +53,16 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="totalPages > 1" class="card-footer bg-white border-0 py-3">
+        <BasePagination
+          :page="currentPage"
+          :total-pages="totalPages"
+          :total="publishers.length"
+          item-label="nhà xuất bản"
+          :disabled="isLoading"
+          @change="changePage"
+        />
       </div>
     </div>
 
@@ -109,13 +119,32 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { publisherService } from '@/services/adminService'
+import BasePagination from '@/components/common/BasePagination.vue'
 
+const PAGE_SIZE = 15
 const publishers = ref([])
+const currentPage = ref(1)
 const isLoading = ref(false)
 const alertMsg = ref('')
 const alertType = ref('info')
+
+const totalPages = computed(() => Math.max(1, Math.ceil(publishers.value.length / PAGE_SIZE)))
+const paginatedPublishers = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return publishers.value.slice(start, start + PAGE_SIZE)
+})
+
+watch(totalPages, (maxPage) => {
+  if (currentPage.value > maxPage) currentPage.value = maxPage
+})
+
+const changePage = (newPage) => {
+  if (newPage >= 1 && newPage <= totalPages.value) {
+    currentPage.value = newPage
+  }
+}
 
 // Modal state
 const showModal = ref(false)

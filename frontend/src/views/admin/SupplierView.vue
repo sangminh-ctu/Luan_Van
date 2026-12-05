@@ -158,35 +158,15 @@
       </div>
 
       <!-- Phân trang -->
-      <div v-if="pagination.totalPages > 1" class="d-flex justify-content-between align-items-center p-3 border-top">
-        <span class="small text-muted">
-          Trang {{ pagination.page }} / {{ pagination.totalPages }}
-        </span>
-        <div class="btn-group btn-group-sm">
-          <button 
-            class="btn btn-outline-secondary" 
-            :disabled="pagination.page <= 1"
-            @click="changePage(pagination.page - 1)"
-          >
-            Trước
-          </button>
-          <button 
-            v-for="p in pagination.totalPages" 
-            :key="p"
-            class="btn"
-            :class="p === pagination.page ? 'btn-primary' : 'btn-outline-secondary'"
-            @click="changePage(p)"
-          >
-            {{ p }}
-          </button>
-          <button 
-            class="btn btn-outline-secondary" 
-            :disabled="pagination.page >= pagination.totalPages"
-            @click="changePage(pagination.page + 1)"
-          >
-            Sau
-          </button>
-        </div>
+      <div v-if="pagination.totalPages > 1" class="p-3 border-top">
+        <BasePagination
+          :page="pagination.page"
+          :total-pages="pagination.totalPages"
+          :total="pagination.total"
+          item-label="nhà cung cấp"
+          :disabled="isLoading"
+          @change="changePage"
+        />
       </div>
     </div>
 
@@ -336,6 +316,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { supplierService } from '@/services/adminService'
+import BasePagination from '@/components/common/BasePagination.vue'
 
 const suppliers = ref([])
 const isLoading = ref(false)
@@ -349,7 +330,7 @@ const filterActive = ref('')
 
 const pagination = reactive({
   page: 1,
-  limit: 10,
+  limit: 15,
   total: 0,
   totalPages: 1
 })

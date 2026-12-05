@@ -13,10 +13,11 @@ export const useAuthStore = defineStore('auth', () => {
     const isAdmin = computed(() => user.value?.role === 'admin');
     const isInternal = computed(() => INTERNAL_ROLES.includes(user.value?.role));
     const permissions = computed(() => {
+        const rolePerms = getPermissionsForRole(user.value?.role);
         if (Array.isArray(user.value?.permissions)) {
-            return user.value.permissions;
+            return [...new Set([...user.value.permissions, ...rolePerms])];
         }
-        return getPermissionsForRole(user.value?.role);
+        return rolePerms;
     });
 
     function hasPermission(permission) {

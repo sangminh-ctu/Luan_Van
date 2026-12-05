@@ -191,26 +191,15 @@
       </div>
 
       <!-- Phân trang -->
-      <div v-if="pagination.totalPages > 1" class="card-footer bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-        <span class="text-muted small">
-          Hiển thị trang {{ pagination.page }} trên {{ pagination.totalPages }} (Tổng cộng {{ pagination.total }} đầu sách)
-        </span>
-        <ul class="pagination pagination-sm mb-0">
-          <li class="page-item" :class="{ disabled: pagination.page <= 1 }">
-            <button class="page-link" @click="changePage(pagination.page - 1)">&laquo;</button>
-          </li>
-          <li 
-            v-for="p in pagination.totalPages" 
-            :key="p" 
-            class="page-item" 
-            :class="{ active: p === pagination.page }"
-          >
-            <button class="page-link" @click="changePage(p)">{{ p }}</button>
-          </li>
-          <li class="page-item" :class="{ disabled: pagination.page >= pagination.totalPages }">
-            <button class="page-link" @click="changePage(pagination.page + 1)">&raquo;</button>
-          </li>
-        </ul>
+      <div v-if="pagination.totalPages > 1" class="card-footer bg-white border-0 py-3">
+        <BasePagination
+          :page="pagination.page"
+          :total-pages="pagination.totalPages"
+          :total="pagination.total"
+          item-label="đầu sách"
+          :disabled="isLoading"
+          @change="changePage"
+        />
       </div>
     </div>
   </div>
@@ -220,6 +209,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRealtimeSync } from '@/composables/useRealtimeSync'
 import { inventoryService, categoryService } from '@/services/adminService'
+import BasePagination from '@/components/common/BasePagination.vue'
 
 const inventoryList = ref([])
 const categories = ref([])
@@ -239,13 +229,13 @@ const filters = reactive({
   category_id: '',
   stock_status: '',
   page: 1,
-  limit: 10
+  limit: 15
 })
 
 const pagination = reactive({
   total: 0,
   page: 1,
-  limit: 10,
+  limit: 15,
   totalPages: 1
 })
 

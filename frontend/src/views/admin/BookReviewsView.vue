@@ -60,11 +60,16 @@
           </tbody>
         </table>
       </div>
-      <nav v-if="!loading && !error && listing?.totalPages > 1" aria-label="Phân trang đánh giá" class="d-flex gap-2 align-items-center mt-3">
-        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="page === 1" @click="loadList(page - 1)">Trang trước</button>
-        <span>{{ page }} / {{ listing.totalPages }}</span>
-        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="page >= listing.totalPages" @click="loadList(page + 1)">Trang sau</button>
-      </nav>
+      <div v-if="!loading && !error && listing?.totalPages > 1" class="mt-3">
+        <BasePagination
+          :page="page"
+          :total-pages="listing.totalPages"
+          :total="listing.total"
+          item-label="đánh giá"
+          :disabled="loading"
+          @change="loadList"
+        />
+      </div>
     </section>
 
     <section v-if="selectedId" ref="detailPanel" class="bg-white shadow-sm rounded-3 p-3 p-md-4 mb-4" aria-labelledby="review-detail-title">
@@ -148,6 +153,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue';
 import ReviewStars from '@/components/admin/ReviewStars.vue';
+import BasePagination from '@/components/common/BasePagination.vue';
 import { adminReviewService, reviewReportReasons, reviewHideReasons } from '@/services/reviewService';
 
 const stats = [

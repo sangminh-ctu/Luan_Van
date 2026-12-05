@@ -64,6 +64,7 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresInternal: true },
       children: [
         { path: '', name: 'admin-dashboard', component: DashboardView, meta: { permission: 'dashboard.view' } },
+        { path: 'support-chat', name: 'admin-support-chat', component: () => import('@/views/admin/SupportChatView.vue'), meta: { permission: 'support.chat' } },
         { path: 'profile', name: 'admin-profile', component: () => import('@/views/admin/AdminProfileView.vue') },
         { path: 'site-config', name: 'admin-site-config', component: () => import('@/views/admin/SiteConfigView.vue'), meta: { permission: 'system.config' } },
         { path: 'category-config', name: 'admin-category-config', component: () => import('@/views/admin/CategoryHomeConfigView.vue'), meta: { permission: 'system.config' } },

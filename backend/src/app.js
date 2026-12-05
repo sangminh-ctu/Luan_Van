@@ -22,6 +22,11 @@ function emitOnWrite(publicEvents = [], internalEvents = []) {
 
 const app = express();
 
+if (process.env.TRUST_PROXY) {
+    const proxyHops = Number(process.env.TRUST_PROXY);
+    app.set('trust proxy', Number.isInteger(proxyHops) && proxyHops > 0 ? proxyHops : 1);
+}
+
 // Khởi tạo các mối quan hệ Database
 require('./models/associations');
 
@@ -47,6 +52,7 @@ app.use('/api/events', require('./routes/realtime.routes'));
 app.use('/api/categories', require('./routes/customer/category.routes'));
 app.use('/api/books', require('./routes/customer/book.routes'));
 app.use('/api/chat', require('./services/customer/chat/routes'));
+app.use('/api/support-chat', require('./routes/customer/support-chat.routes'));
 app.use('/api/reviews', require('./routes/customer/review.routes'));
 app.use('/api/notifications', require('./routes/customer/notification.routes'));
 app.use('/api/site-config', require('./routes/customer/site-config.routes'));
@@ -61,6 +67,7 @@ app.use('/api/flash-sales', require('./routes/customer/flash-sale.routes'));
 
 // Admin Routes (Phân quyền theo ma trận RBAC)
 app.use('/api/admin/dashboard', verifyToken, requirePermission('dashboard.view'), require('./routes/admin/dashboard.routes'));
+app.use('/api/admin/support-chat', verifyToken, requirePermission('support.chat'), require('./routes/admin/support-chat.routes'));
 app.use('/api/admin/chat-knowledge', verifyToken, requirePermission('system.config'), require('./services/customer/chat/knowledge').router);
 app.use('/api/admin/site-config', verifyToken, requirePermission('system.config'), emitOnWrite(['catalog.updated']), require('./routes/admin/site-config.routes'));
 app.use('/api/admin/flash-sales', verifyToken, requirePermission('promotions.manage'), emitOnWrite(['flash_sale.updated', 'catalog.updated']), require('./routes/admin/flash-sale.routes'));

@@ -6,8 +6,10 @@ const KNOWN_EVENTS = [
   'flash_sale.updated',
   'promotions.updated',
   'order.updated',
+  'support_chat.updated',
   'admin.orders.updated',
   'admin.inventory.updated',
+  'admin.support_chat.updated',
 ]
 
 const baseApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')

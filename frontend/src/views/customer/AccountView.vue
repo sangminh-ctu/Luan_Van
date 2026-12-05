@@ -467,9 +467,9 @@
               </div>
 
               <!-- Birthday -->
-              <div class="row mb-4 align-items-center">
+              <div class="row mb-4 align-items-start">
                 <label class="col-sm-3 col-form-label text-secondary small">
-                  Birthday<span class="text-danger">*</span>
+                  Ngày sinh<span class="text-danger">*</span>
                 </label>
                 <div class="col-sm-7">
                   <div class="row g-2">
@@ -477,29 +477,44 @@
                       <input
                         v-model.trim="profileForm.birthDay"
                         type="text"
+                        inputmode="numeric"
                         maxlength="2"
                         class="form-control text-center"
+                        :class="{ 'is-invalid': birthdayFieldErrors.day }"
                         placeholder="DD"
+                        aria-label="Ngày sinh"
+                        @input="onBirthdayInput('birthDay', 'day')"
                       />
                     </div>
                     <div class="col-4">
                       <input
                         v-model.trim="profileForm.birthMonth"
                         type="text"
+                        inputmode="numeric"
                         maxlength="2"
                         class="form-control text-center"
+                        :class="{ 'is-invalid': birthdayFieldErrors.month }"
                         placeholder="MM"
+                        aria-label="Tháng sinh"
+                        @input="onBirthdayInput('birthMonth', 'month')"
                       />
                     </div>
                     <div class="col-4">
                       <input
                         v-model.trim="profileForm.birthYear"
                         type="text"
+                        inputmode="numeric"
                         maxlength="4"
                         class="form-control text-center"
+                        :class="{ 'is-invalid': birthdayFieldErrors.year }"
                         placeholder="YYYY"
+                        aria-label="Năm sinh"
+                        @input="onBirthdayInput('birthYear', 'year')"
                       />
                     </div>
+                  </div>
+                  <div v-if="birthdayError" class="text-danger small mt-1" role="alert">
+                    <i class="bi bi-exclamation-circle me-1"></i>{{ birthdayError }}
                   </div>
                 </div>
               </div>
@@ -716,13 +731,26 @@
                   Mật khẩu hiện tại<span class="text-danger">*</span>
                 </label>
                 <div class="col-sm-7">
-                  <input
-                    v-model="passwordForm.current_password"
-                    type="password"
-                    class="form-control"
-                    placeholder="Nhập mật khẩu hiện tại"
-                    required
-                  />
+                  <div class="input-group">
+                    <input
+                      v-model="passwordForm.current_password"
+                      :type="showPassword.current ? 'text' : 'password'"
+                      class="form-control border-end-0"
+                      placeholder="Nhập mật khẩu hiện tại"
+                      autocomplete="current-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="btn bg-white border border-start-0 text-secondary px-3"
+                      :title="showPassword.current ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                      :aria-label="showPassword.current ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'"
+                      :aria-pressed="showPassword.current"
+                      @click="showPassword.current = !showPassword.current"
+                    >
+                      <i class="bi" :class="showPassword.current ? 'bi-eye-slash' : 'bi-eye'"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="row mb-3 align-items-center">
@@ -730,13 +758,28 @@
                   Mật khẩu mới<span class="text-danger">*</span>
                 </label>
                 <div class="col-sm-7">
-                  <input
-                    v-model="passwordForm.new_password"
-                    type="password"
-                    class="form-control"
-                    placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)"
-                    required
-                  />
+                  <div class="input-group">
+                    <input
+                      v-model="passwordForm.new_password"
+                      :type="showPassword.new ? 'text' : 'password'"
+                      class="form-control border-end-0"
+                      placeholder="Nhập mật khẩu mới (8–64 ký tự)"
+                      minlength="8"
+                      maxlength="64"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="btn bg-white border border-start-0 text-secondary px-3"
+                      :title="showPassword.new ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                      :aria-label="showPassword.new ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'"
+                      :aria-pressed="showPassword.new"
+                      @click="showPassword.new = !showPassword.new"
+                    >
+                      <i class="bi" :class="showPassword.new ? 'bi-eye-slash' : 'bi-eye'"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="row mb-4 align-items-center">
@@ -744,13 +787,26 @@
                   Nhập lại mật khẩu mới<span class="text-danger">*</span>
                 </label>
                 <div class="col-sm-7">
-                  <input
-                    v-model="passwordForm.confirm_password"
-                    type="password"
-                    class="form-control"
-                    placeholder="Nhập lại mật khẩu mới"
-                    required
-                  />
+                  <div class="input-group">
+                    <input
+                      v-model="passwordForm.confirm_password"
+                      :type="showPassword.confirm ? 'text' : 'password'"
+                      class="form-control border-end-0"
+                      placeholder="Nhập lại mật khẩu mới"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="btn bg-white border border-start-0 text-secondary px-3"
+                      :title="showPassword.confirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                      :aria-label="showPassword.confirm ? 'Ẩn mật khẩu nhập lại' : 'Hiện mật khẩu nhập lại'"
+                      :aria-pressed="showPassword.confirm"
+                      @click="showPassword.confirm = !showPassword.confirm"
+                    >
+                      <i class="bi" :class="showPassword.confirm ? 'bi-eye-slash' : 'bi-eye'"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="row">
@@ -959,6 +1015,12 @@ const editingEmail = ref(false)
 const phoneInputRef = ref(null)
 const emailInputRef = ref(null)
 const savingProfile = ref(false)
+const birthdayError = ref('')
+const birthdayFieldErrors = reactive({
+  day: false,
+  month: false,
+  year: false,
+})
 
 // Địa chỉ
 const addresses = ref([])
@@ -982,6 +1044,11 @@ const passwordForm = reactive({
   current_password: '',
   new_password: '',
   confirm_password: '',
+})
+const showPassword = reactive({
+  current: false,
+  new: false,
+  confirm: false,
 })
 
 const toast = reactive({
@@ -1144,10 +1211,102 @@ function enableEmailEdit() {
   nextTick(() => emailInputRef.value?.focus())
 }
 
+function clearBirthdayErrors() {
+  birthdayError.value = ''
+  birthdayFieldErrors.day = false
+  birthdayFieldErrors.month = false
+  birthdayFieldErrors.year = false
+}
+
+function onBirthdayInput(fieldKey, errorKey) {
+  profileForm[fieldKey] = String(profileForm[fieldKey] || '').replace(/\D/g, '')
+  birthdayFieldErrors[errorKey] = false
+  if (!birthdayFieldErrors.day && !birthdayFieldErrors.month && !birthdayFieldErrors.year) {
+    birthdayError.value = ''
+  }
+}
+
+function validateBirthday() {
+  clearBirthdayErrors()
+
+  const dayStr = String(profileForm.birthDay || '').trim()
+  const monthStr = String(profileForm.birthMonth || '').trim()
+  const yearStr = String(profileForm.birthYear || '').trim()
+
+  if (!dayStr || !monthStr || !yearStr) {
+    birthdayFieldErrors.day = !dayStr
+    birthdayFieldErrors.month = !monthStr
+    birthdayFieldErrors.year = !yearStr
+    birthdayError.value = 'Vui lòng nhập đầy đủ ngày, tháng, năm sinh (DD / MM / YYYY)'
+    return false
+  }
+
+  if (!/^\d{1,2}$/.test(dayStr)) {
+    birthdayFieldErrors.day = true
+    birthdayError.value = 'Ngày sinh không hợp lệ'
+    return false
+  }
+  if (!/^\d{1,2}$/.test(monthStr)) {
+    birthdayFieldErrors.month = true
+    birthdayError.value = 'Tháng sinh không hợp lệ'
+    return false
+  }
+  if (!/^\d{4}$/.test(yearStr)) {
+    birthdayFieldErrors.year = true
+    birthdayError.value = 'Năm sinh phải gồm 4 chữ số (VD: 2000)'
+    return false
+  }
+
+  const day = Number(dayStr)
+  const month = Number(monthStr)
+  const year = Number(yearStr)
+  const today = new Date()
+  const currentYear = today.getFullYear()
+
+  if (year < 1900 || year > currentYear) {
+    birthdayFieldErrors.year = true
+    birthdayError.value = `Năm sinh phải nằm trong khoảng 1900 – ${currentYear}`
+    return false
+  }
+  if (month < 1 || month > 12) {
+    birthdayFieldErrors.month = true
+    birthdayError.value = 'Tháng sinh phải từ 01 đến 12'
+    return false
+  }
+
+  const maxDayInMonth = new Date(year, month, 0).getDate()
+  if (day < 1 || day > maxDayInMonth) {
+    birthdayFieldErrors.day = true
+    birthdayError.value = `Tháng ${String(month).padStart(2, '0')}/${year} chỉ có tối đa ${maxDayInMonth} ngày`
+    return false
+  }
+
+  const birthDate = new Date(year, month - 1, day)
+  const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  if (birthDate > todayDateOnly) {
+    birthdayFieldErrors.day = true
+    birthdayFieldErrors.month = true
+    birthdayFieldErrors.year = true
+    birthdayError.value = 'Ngày sinh không được lớn hơn ngày hiện tại'
+    return false
+  }
+
+  // Chuẩn hóa 2 chữ số cho ngày/tháng
+  profileForm.birthDay = String(day).padStart(2, '0')
+  profileForm.birthMonth = String(month).padStart(2, '0')
+  profileForm.birthYear = String(year)
+  return true
+}
+
 async function saveProfile() {
   const fullName = [profileForm.lastName, profileForm.firstName].filter(Boolean).join(' ').trim()
   if (!fullName) {
     showToast('Vui lòng nhập đầy đủ Họ và Tên', 'error')
+    return
+  }
+
+  if (!validateBirthday()) {
+    showToast(birthdayError.value, 'error')
     return
   }
 
@@ -1250,6 +1409,9 @@ async function submitPasswordChange() {
     passwordForm.current_password = ''
     passwordForm.new_password = ''
     passwordForm.confirm_password = ''
+    showPassword.current = false
+    showPassword.new = false
+    showPassword.confirm = false
     showToast(res.message || 'Đổi mật khẩu thành công')
   } catch (err) {
     showToast(err.response?.data?.message || 'Đổi mật khẩu thất bại', 'error')

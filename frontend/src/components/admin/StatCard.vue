@@ -24,6 +24,12 @@
           >
             <i class="bi me-1" :class="trendIcon" aria-hidden="true"></i>{{ formattedTrend }}
           </span>
+          <span
+            v-else-if="showComparison"
+            class="badge rounded-pill bg-light text-secondary border fw-medium"
+          >
+            Không có dữ liệu so sánh
+          </span>
           <span v-if="subtitle" class="text-secondary">{{ subtitle }}</span>
         </div>
 
@@ -48,6 +54,7 @@ const props = defineProps({
   icon: { type: String, default: 'bi-bar-chart' },
   tone: { type: String, default: 'primary' },
   trend: { type: Number, default: null },
+  showComparison: { type: Boolean, default: false },
   subtitle: { type: String, default: '' },
   to: { type: [String, Object], default: null },
   linkLabel: { type: String, default: 'Xem' },

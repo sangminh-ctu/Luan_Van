@@ -163,26 +163,15 @@
           </tbody>
         </table>
       </div>
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 border-top">
-        <span class="small text-muted"
-          >{{ pagination.total }} mã · Trang {{ pagination.page }} /
-          {{ pagination.totalPages }}</span
-        >
-        <div class="btn-group">
-          <button
-            class="btn btn-sm btn-outline-secondary"
-            :disabled="loading || pagination.page <= 1"
-            @click="load(pagination.page - 1)"
-          >
-            Trước</button
-          ><button
-            class="btn btn-sm btn-outline-secondary"
-            :disabled="loading || pagination.page >= pagination.totalPages"
-            @click="load(pagination.page + 1)"
-          >
-            Sau
-          </button>
-        </div>
+      <div v-if="pagination.totalPages > 1" class="p-3 border-top">
+        <BasePagination
+          :page="pagination.page"
+          :total-pages="pagination.totalPages"
+          :total="pagination.total"
+          item-label="mã"
+          :disabled="loading"
+          @change="load"
+        />
       </div>
     </div>
     <div v-if="showForm || confirmation" class="modal-backdrop show"></div>
@@ -570,6 +559,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { voucherService } from '@/services/voucherService'
 import { membershipService } from '@/services/membershipService'
+import BasePagination from '@/components/common/BasePagination.vue'
 const membershipTiers = ref([])
 import { validateVoucherForm } from '@/utils/voucherValidation'
 
@@ -724,7 +714,7 @@ async function load(page = pagination.page) {
   loading.value = true
   error.value = ''
   try {
-    const result = await voucherService.list({ ...appliedFilters, page, limit: 10 })
+    const result = await voucherService.list({ ...appliedFilters, page, limit: 15 })
     if (current !== requestId) return
     if (page > result.pagination.totalPages) return load(result.pagination.totalPages)
     vouchers.value = result.vouchers

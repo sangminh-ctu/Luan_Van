@@ -3,40 +3,72 @@
     <Transition name="chat-pop">
       <section v-show="open" id="book-chat-panel" class="chat-panel">
         <header class="chat-header">
-          <div class="header-brand">
-            <div class="bot-avatar-wrap">
-              <img :src="chatImage" alt="" class="bot-avatar" />
-              <span class="status-dot" aria-hidden="true"></span>
+          <div class="chat-header-top">
+            <div class="header-brand">
+              <div class="bot-avatar-wrap">
+                <img :src="chatImage" alt="" class="bot-avatar" />
+                <span class="status-dot" aria-hidden="true"></span>
+              </div>
+              <div class="header-info">
+                <h2>Tư vấn sách</h2>
+                <span class="header-subtitle">{{ headerSubtitle }}</span>
+              </div>
             </div>
-            <div class="header-info">
-              <h2>Tư vấn sách</h2>
-              <span class="header-subtitle">Trợ lý nhà sách • Trực tuyến</span>
+            <div class="header-actions">
+              <button
+                v-if="chatMode === 'ai' && turns.length"
+                type="button"
+                class="icon-btn"
+                title="Làm mới cuộc trò chuyện"
+                aria-label="Làm mới cuộc trò chuyện"
+                :disabled="busy"
+                @click="resetChat"
+              >
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                title="Thu gọn"
+                aria-label="Thu gọn khung tư vấn"
+                @click="open = false"
+              >
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
             </div>
           </div>
-          <div class="header-actions">
+
+          <div class="mode-switch" role="tablist" aria-label="Chọn chế độ tư vấn">
             <button
-              v-if="turns.length"
               type="button"
-              class="icon-btn"
-              title="Làm mới cuộc trò chuyện"
-              aria-label="Làm mới cuộc trò chuyện"
-              :disabled="busy"
-              @click="resetChat"
+              role="tab"
+              class="mode-btn border-0"
+              :class="{ 'is-active': chatMode === 'ai' }"
+              :aria-selected="chatMode === 'ai'"
+              @click="switchMode('ai')"
             >
-              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              <i class="bi bi-stars" aria-hidden="true"></i>
+              <span>Trợ lý AI</span>
             </button>
             <button
               type="button"
-              class="icon-btn"
-              title="Thu gọn"
-              aria-label="Thu gọn khung tư vấn"
-              @click="open = false"
+              role="tab"
+              class="mode-btn border-0"
+              :class="{ 'is-active': chatMode === 'staff' }"
+              :aria-selected="chatMode === 'staff'"
+              @click="switchMode('staff')"
             >
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
+              <i class="bi bi-headset" aria-hidden="true"></i>
+              <span>Nhân viên tư vấn</span>
+              <span v-if="liveUnreadCount > 0" class="mode-unread-badge">
+                {{ liveUnreadCount > 9 ? '9+' : liveUnreadCount }}
+              </span>
             </button>
           </div>
         </header>
 
+        <!-- CHẾ ĐỘ 1: TRỢ LÝ AI -->
+        <template v-if="chatMode === 'ai'">
         <div ref="transcript" class="transcript" role="log" aria-live="polite">
           <div class="bot-row">
             <img :src="chatImage" alt="" class="msg-avatar" />
@@ -172,6 +204,114 @@
             <i class="bi bi-send-fill" aria-hidden="true"></i>
           </button>
         </form>
+        </template>
+
+        <!-- CHẾ ĐỘ 2: TƯ VẤN TRỰC TIẾP VỚI NHÂN VIÊN -->
+        <template v-else>
+          <div ref="liveTranscript" class="transcript" role="log" aria-live="polite">
+            <div v-if="!authStore.isLoggedIn" class="auth-prompt-card">
+              <div class="auth-prompt-icon">
+                <i class="bi bi-person-lock" aria-hidden="true"></i>
+              </div>
+              <p class="auth-prompt-title">Đăng nhập để chat với nhân viên</p>
+              <p class="auth-prompt-desc">
+                Đăng nhập tài khoản khách hàng để trò chuyện trực tiếp với nhân viên nhà sách và lưu lịch sử hỗ trợ.
+              </p>
+              <RouterLink
+                :to="{ name: 'login', query: { redirect: route.fullPath } }"
+                class="login-cta-btn"
+                @click="open = false"
+              >
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                <span>Đăng nhập ngay</span>
+              </RouterLink>
+            </div>
+
+            <div v-else-if="authStore.isInternal" class="auth-prompt-card">
+              <div class="auth-prompt-icon">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+              </div>
+              <p class="auth-prompt-title">Tài khoản nội bộ</p>
+              <p class="auth-prompt-desc">
+                Bạn đang dùng tài khoản nhân sự. Hãy mở trang Quản trị để tiếp nhận và phản hồi khách hàng.
+              </p>
+              <RouterLink to="/admin/support-chat" class="login-cta-btn" @click="open = false">
+                <span>Mở hộp thư hỗ trợ</span>
+              </RouterLink>
+            </div>
+
+            <template v-else>
+              <div v-if="liveLoading && !liveMessages.length" class="live-center-note">
+                Đang tải cuộc trò chuyện…
+              </div>
+
+              <template v-else>
+                <div class="bot-row">
+                  <div class="staff-avatar-badge" aria-hidden="true">
+                    <i class="bi bi-headset"></i>
+                  </div>
+                  <div class="bot-group">
+                    <p class="bot-bubble welcome-text">
+                      Xin chào {{ authStore.user?.full_name || 'bạn' }}! Bạn cần tư vấn sách hay hỗ trợ đơn hàng? Hãy để lại tin nhắn, nhân viên nhà sách sẽ phản hồi sớm nhất.
+                    </p>
+                  </div>
+                </div>
+
+                <template v-for="(msg, idx) in liveMessages" :key="msg.message_id">
+                  <div v-if="shouldShowDateDivider(liveMessages, idx)" class="system-event-row">
+                    <span>{{ formatDateDivider(msg.created_at) }}</span>
+                  </div>
+
+                  <div v-if="msg.sender_role === 'customer'" class="user-row user-row--live">
+                    <div class="live-user-wrap">
+                      <p class="question live-text-preserve">{{ msg.content }}</p>
+                      <span class="msg-time msg-time--right">{{ formatChatTime(msg.created_at) }}</span>
+                    </div>
+                  </div>
+
+                  <div v-else-if="msg.sender_role === 'staff'" class="bot-row">
+                    <div class="staff-avatar-badge" aria-hidden="true">
+                      <i class="bi bi-headset"></i>
+                    </div>
+                    <div class="bot-group">
+                      <div class="bot-bubble">
+                        <div class="staff-sender-label">
+                          {{ msg.sender_name || 'Nhân viên tư vấn' }}
+                        </div>
+                        <div class="chat-reply-text live-text-preserve">{{ msg.content }}</div>
+                      </div>
+                      <span class="msg-time">{{ formatChatTime(msg.created_at) }}</span>
+                    </div>
+                  </div>
+                </template>
+              </template>
+
+              <p v-if="liveError" class="error-banner">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                <span>{{ liveError }}</span>
+              </p>
+            </template>
+          </div>
+
+          <form
+            v-if="authStore.isLoggedIn && !authStore.isInternal"
+            class="chat-form"
+            @submit.prevent="sendLiveMessage"
+          >
+            <div class="input-wrapper">
+              <input
+                v-model="liveDraft"
+                aria-label="Tin nhắn gửi nhân viên"
+                maxlength="1000"
+                placeholder="Nhập tin nhắn gửi nhân viên..."
+              />
+            </div>
+            <button type="submit" class="send-btn" :disabled="liveSending || !liveDraft.trim()">
+              <span>{{ liveSending ? 'Đang gửi' : 'Gửi' }}</span>
+              <i class="bi bi-send-fill" aria-hidden="true"></i>
+            </button>
+          </form>
+        </template>
       </section>
     </Transition>
 
@@ -185,23 +325,61 @@
       @click="toggle"
     >
       <img :src="chatImage" alt="" />
-      <span v-if="!open" class="toggle-badge" aria-hidden="true">AI</span>
+      <span v-if="!open && liveUnreadCount > 0" class="toggle-badge toggle-badge--unread">
+        {{ liveUnreadCount > 9 ? '9+' : liveUnreadCount }}
+      </span>
+      <span v-else-if="!open" class="toggle-badge" aria-hidden="true">AI</span>
     </button>
   </aside>
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import chatImage from '../../assets/images/logo/imgchat.jpg'
 import { useBookChat } from './useBookChat'
 import { formatImageUrl } from '../../utils/imageHelper'
 import { renderSafeMarkdown } from '../../utils/safeMarkdown'
+import { useAuthStore } from '../../stores/authStore'
+import { supportChatService } from '../../services/supportChatService'
+import { useRealtimeSync } from '../../composables/useRealtimeSync'
+
+const authStore = useAuthStore()
+const route = useRoute()
 
 const open = ref(false)
+const chatMode = ref('ai')
 const transcript = ref(null)
+const liveTranscript = ref(null)
 const { draft, busy, error, turns, send, resetChat, askSuggestion } = useBookChat(scrollToLatest)
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+
+// State cho chế độ Tư vấn nhân viên
+const liveConversation = ref(null)
+const liveMessages = ref([])
+const liveDraft = ref('')
+const liveLoading = ref(false)
+const liveSending = ref(false)
+const liveError = ref('')
+let liveFetchController = null
+
+const liveUnreadCount = computed(() => Number(liveConversation.value?.customer_unread_count || 0))
+
+const headerSubtitle = computed(() => {
+  if (chatMode.value === 'ai') {
+    return 'Trợ lý nhà sách • Trực tuyến'
+  }
+  if (!authStore.isLoggedIn || authStore.isInternal) {
+    return 'Hỗ trợ trực tiếp từ nhân viên'
+  }
+  if (liveConversation.value?.status === 'assigned' && liveConversation.value.assigned_staff_name) {
+    return `${liveConversation.value.assigned_staff_name} • Đang hỗ trợ`
+  }
+  if (liveConversation.value?.status === 'open') {
+    return 'Đang chờ nhân viên tiếp nhận…'
+  }
+  return 'Tư vấn viên nhà sách • Trực tuyến'
+})
 
 const suggestions = [
   'Sách trinh thám dưới 150.000đ',
@@ -211,12 +389,133 @@ const suggestions = [
 
 async function scrollToLatest() {
   await nextTick()
-  if (transcript.value) transcript.value.scrollTop = transcript.value.scrollHeight
+  if (chatMode.value === 'staff') {
+    if (liveTranscript.value) liveTranscript.value.scrollTop = liveTranscript.value.scrollHeight
+  } else if (transcript.value) {
+    transcript.value.scrollTop = transcript.value.scrollHeight
+  }
+}
+
+async function markLiveAsReadIfVisible() {
+  if (
+    !open.value ||
+    chatMode.value !== 'staff' ||
+    !authStore.isLoggedIn ||
+    authStore.isInternal ||
+    liveUnreadCount.value <= 0
+  ) {
+    return
+  }
+  liveConversation.value = { ...liveConversation.value, customer_unread_count: 0 }
+  try {
+    await supportChatService.markRead()
+  } catch {
+    // ignore transient read sync error
+  }
+}
+
+async function refreshLiveChat({ silent = false } = {}) {
+  if (!authStore.isLoggedIn || authStore.isInternal) {
+    liveConversation.value = null
+    liveMessages.value = []
+    return
+  }
+  liveFetchController?.abort()
+  const controller = new AbortController()
+  liveFetchController = controller
+  if (!silent) {
+    liveLoading.value = true
+    liveError.value = ''
+  }
+  try {
+    const prevCount = liveMessages.value.length
+    const res = await supportChatService.getCurrent(controller.signal)
+    if (controller.signal.aborted) return
+    liveConversation.value = res.conversation || null
+    liveMessages.value = Array.isArray(res.messages) ? res.messages : []
+    if (!silent || liveMessages.value.length !== prevCount) {
+      await scrollToLatest()
+    }
+    await markLiveAsReadIfVisible()
+  } catch (err) {
+    if (!controller.signal.aborted && !silent) {
+      liveError.value = err.response?.data?.message || 'Không thể tải tin nhắn hỗ trợ.'
+    }
+  } finally {
+    if (!controller.signal.aborted) {
+      liveLoading.value = false
+    }
+  }
+}
+
+async function sendLiveMessage() {
+  const content = liveDraft.value.trim()
+  if (!content || liveSending.value) return
+  liveSending.value = true
+  liveError.value = ''
+  try {
+    const res = await supportChatService.sendMessage(content)
+    liveDraft.value = ''
+    liveConversation.value = res.conversation || null
+    liveMessages.value = Array.isArray(res.messages) ? res.messages : []
+    await scrollToLatest()
+  } catch (err) {
+    liveError.value = err.response?.data?.message || 'Không thể gửi tin nhắn. Vui lòng thử lại.'
+  } finally {
+    liveSending.value = false
+  }
+}
+
+function switchMode(mode) {
+  if (chatMode.value === mode) return
+  chatMode.value = mode
+  if (mode === 'staff' && authStore.isLoggedIn && !authStore.isInternal) {
+    refreshLiveChat({ silent: liveMessages.value.length > 0 })
+  } else {
+    scrollToLatest()
+  }
 }
 
 function toggle() {
   open.value = !open.value
-  if (open.value) scrollToLatest()
+  if (open.value) {
+    if (liveUnreadCount.value > 0 && chatMode.value !== 'staff') {
+      chatMode.value = 'staff'
+    }
+    if (chatMode.value === 'staff') {
+      refreshLiveChat({ silent: liveMessages.value.length > 0 })
+    }
+    scrollToLatest()
+    markLiveAsReadIfVisible()
+  }
+}
+
+function getDateKey(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+function shouldShowDateDivider(list, idx) {
+  const cur = getDateKey(list[idx]?.created_at)
+  if (!cur) return false
+  if (idx === 0) return true
+  return cur !== getDateKey(list[idx - 1]?.created_at)
+}
+
+function formatDateDivider(value) {
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  if (getDateKey(d) === getDateKey(new Date())) return 'Hôm nay'
+  return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+function formatChatTime(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 }
 
 function stockLabel(status) {
@@ -224,6 +523,40 @@ function stockLabel(status) {
   if (status === 'low') return 'Sắp hết'
   return 'Còn hàng'
 }
+
+watch(
+  () => authStore.token,
+  () => {
+    liveDraft.value = ''
+    liveError.value = ''
+    if (authStore.isLoggedIn && !authStore.isInternal) {
+      refreshLiveChat({ silent: true })
+    } else {
+      liveConversation.value = null
+      liveMessages.value = []
+    }
+  }
+)
+
+useRealtimeSync(
+  ['support_chat.updated'],
+  () => {
+    if (authStore.isLoggedIn && !authStore.isInternal) {
+      refreshLiveChat({ silent: true })
+    }
+  },
+  { debounceMs: 80, jitterMaxMs: 50, pollIntervalMs: 15000 }
+)
+
+onMounted(() => {
+  if (authStore.isLoggedIn && !authStore.isInternal) {
+    refreshLiveChat({ silent: true })
+  }
+})
+
+onBeforeUnmount(() => {
+  liveFetchController?.abort()
+})
 </script>
 
 <style scoped>
@@ -253,14 +586,20 @@ function stockLabel(status) {
 
 /* Header */
 .chat-header {
-  background: linear-gradient(135deg, #c92127 0%, #a5161b 100%);
+  background: linear-gradient(135deg, #c92127 0%, #9f151a 100%);
   color: #ffffff;
-  padding: 0.875rem 1rem;
+  padding: 0.85rem 0.95rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-shadow: 0 2px 12px rgba(201, 33, 39, 0.22);
+}
+
+.chat-header-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  box-shadow: 0 2px 10px rgba(201, 33, 39, 0.2);
 }
 
 .header-brand {
@@ -835,6 +1174,205 @@ function stockLabel(status) {
   border: 2px solid #ffffff;
   line-height: 1;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* Mode switcher & Live Staff Chat */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.22rem;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 999px;
+}
+
+.mode-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  border: 0;
+  outline: none;
+  border-radius: 999px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mode-btn:hover:not(.is-active) {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.mode-btn.is-active {
+  background: #ffffff;
+  color: #c92127;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.mode-unread-badge {
+  background: #fde047;
+  color: #991b1b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  line-height: 1.1;
+}
+
+.mode-btn.is-active .mode-unread-badge {
+  background: #c92127;
+  color: #ffffff;
+}
+
+.toggle-badge--unread {
+  background: #ef4444;
+  min-width: 1.35rem;
+  text-align: center;
+}
+
+.auth-prompt-card {
+  margin: auto 0;
+  padding: 1.5rem 1.1rem;
+  background: #ffffff;
+  border: 1px solid #f3d5d7;
+  border-radius: 1rem;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.auth-prompt-icon {
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 0.65rem;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #c92127;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+}
+
+.auth-prompt-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 0.35rem;
+}
+
+.auth-prompt-desc {
+  font-size: 0.82rem;
+  color: #6b7280;
+  line-height: 1.45;
+  margin: 0 0 1rem;
+}
+
+.login-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: linear-gradient(135deg, #c92127 0%, #a8181d 100%);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(201, 33, 39, 0.25);
+}
+
+.login-cta-btn:hover {
+  color: #ffffff;
+  opacity: 0.94;
+}
+
+.staff-avatar-badge {
+  width: 1.95rem;
+  height: 1.95rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #c92127 0%, #a5161b 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.staff-sender-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #c92127;
+  margin-bottom: 0.18rem;
+}
+
+.live-user-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 82%;
+}
+
+.user-row--live .question {
+  max-width: 100%;
+}
+
+.live-text-preserve {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg-time {
+  font-size: 0.68rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+  padding: 0 0.25rem;
+}
+
+.msg-time--right {
+  text-align: right;
+}
+
+.system-event-row {
+  text-align: center;
+  margin: 0.25rem 0;
+}
+
+.system-event-row span {
+  display: inline-block;
+  font-size: 0.72rem;
+  color: #6b7280;
+  background: #f3f4f6;
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+}
+
+.closed-banner {
+  font-size: 0.76rem;
+  color: #6b7280;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+}
+
+.live-center-note {
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.84rem;
+  padding: 2rem 0.5rem;
 }
 
 /* Panel transition */

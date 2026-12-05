@@ -28,6 +28,18 @@ const authService = {
     async changePassword(data) {
         const response = await api.put('/auth/password', data);
         return response.data;
+    },
+    async requestPasswordOtp(email) {
+        const response = await api.post('/auth/forgot-password', { email });
+        return response.data;
+    },
+    async verifyPasswordOtp({ email, otp }) {
+        const response = await api.post('/auth/verify-otp', { email, otp });
+        return response.data;
+    },
+    async resetPasswordWithOtp({ email, otp, new_password }) {
+        const response = await api.post('/auth/reset-password', { email, otp, new_password });
+        return response.data;
     }
 };
 
