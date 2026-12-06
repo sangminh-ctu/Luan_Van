@@ -1,5 +1,154 @@
 const bookService = require('../../services/admin/book.service');
 
+const MAX_BOOK_IMAGES = 10;
+
+const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
+
+function validateBookPayload(body, { isUpdate = false } = {}) {
+    const errors = [];
+    const {
+        title, isbn, cover_type, publication_year, page_count,
+        weight, length, width, height, description,
+        price, discount_percent, category_id, publisher_id, supplier_id,
+        authors, images
+    } = body || {};
+
+    const checkRequired = (fieldVal) => !isUpdate || fieldVal !== undefined;
+
+    if (checkRequired(title)) {
+        if (isBlank(title)) {
+            errors.push('Tên sách không được để trống.');
+        } else if (String(title).trim().length > 255) {
+            errors.push('Tên sách không được vượt quá 255 ký tự.');
+        }
+    }
+
+    if (checkRequired(isbn)) {
+        if (isBlank(isbn)) {
+            errors.push('Mã ISBN không được để trống.');
+        } else {
+            const cleanIsbn = String(isbn).replace(/[-\s]/g, '');
+            if (!/^\d{10}$|^\d{13}$/.test(cleanIsbn)) {
+                errors.push('Mã ISBN không hợp lệ (phải gồm đúng 10 hoặc 13 chữ số).');
+            }
+        }
+    }
+
+    if (checkRequired(cover_type)) {
+        if (isBlank(cover_type)) {
+            errors.push('Loại bìa không được để trống.');
+        } else if (String(cover_type).trim().length > 50) {
+            errors.push('Loại bìa không được vượt quá 50 ký tự.');
+        }
+    }
+
+    if (checkRequired(publication_year)) {
+        const maxYear = new Date().getFullYear() + 1;
+        if (isBlank(publication_year)) {
+            errors.push('Năm xuất bản không được để trống.');
+        } else {
+            const year = Number(publication_year);
+            if (!Number.isInteger(year) || year < 1900 || year > maxYear) {
+                errors.push(`Năm xuất bản phải là số nguyên từ 1900 đến ${maxYear}.`);
+            }
+        }
+    }
+
+    if (checkRequired(page_count)) {
+        if (isBlank(page_count)) {
+            errors.push('Số trang không được để trống.');
+        } else {
+            const pages = Number(page_count);
+            if (!Number.isInteger(pages) || pages <= 0) {
+                errors.push('Số trang phải là số nguyên lớn hơn 0.');
+            }
+        }
+    }
+
+    const positiveDimensions = [
+        { val: weight, label: 'Trọng lượng', unit: 'gram' },
+        { val: length, label: 'Chiều dài', unit: 'cm' },
+        { val: width, label: 'Chiều rộng', unit: 'cm' },
+        { val: height, label: 'Độ dày / cao', unit: 'cm' }
+    ];
+    for (const dim of positiveDimensions) {
+        if (checkRequired(dim.val)) {
+            if (isBlank(dim.val)) {
+                errors.push(`${dim.label} không được để trống.`);
+            } else {
+                const num = Number(dim.val);
+                if (Number.isNaN(num) || num <= 0) {
+                    errors.push(`${dim.label} phải lớn hơn 0 ${dim.unit}.`);
+                }
+            }
+        }
+    }
+
+    if (checkRequired(description)) {
+        if (isBlank(description)) {
+            errors.push('Mô tả nội dung sách không được để trống.');
+        }
+    }
+
+    if (checkRequired(price)) {
+        if (isBlank(price)) {
+            errors.push('Giá niêm yết không được để trống.');
+        } else {
+            const p = Number(price);
+            if (Number.isNaN(p) || p <= 0) {
+                errors.push('Giá niêm yết phải lớn hơn 0 đ.');
+            }
+        }
+    }
+
+    if (checkRequired(discount_percent)) {
+        if (isBlank(discount_percent)) {
+            errors.push('Phần trăm giảm giá không được để trống (nhập 0 nếu không giảm).');
+        } else {
+            const dp = Number(discount_percent);
+            if (Number.isNaN(dp) || dp < 0 || dp > 100) {
+                errors.push('Phần trăm giảm giá phải nằm trong khoảng từ 0% đến 100%.');
+            }
+        }
+    }
+
+    if (checkRequired(category_id)) {
+        if (isBlank(category_id)) {
+            errors.push('Vui lòng chọn thể loại sách.');
+        }
+    }
+
+    if (checkRequired(publisher_id)) {
+        if (isBlank(publisher_id)) {
+            errors.push('Vui lòng chọn nhà xuất bản.');
+        }
+    }
+
+    if (checkRequired(supplier_id)) {
+        if (isBlank(supplier_id)) {
+            errors.push('Vui lòng chọn nhà cung cấp.');
+        }
+    }
+
+    if (checkRequired(authors)) {
+        if (!Array.isArray(authors) || authors.length === 0) {
+            errors.push('Sách phải có ít nhất 1 tác giả/dịch giả.');
+        } else if (authors.some((a) => !a || !a.author_id)) {
+            errors.push('Danh sách tác giả có dòng chưa chọn tác giả hợp lệ.');
+        }
+    }
+
+    if (checkRequired(images)) {
+        if (!Array.isArray(images) || images.length === 0) {
+            errors.push('Vui lòng tải lên ít nhất 1 hình ảnh bìa sách.');
+        } else if (images.length > MAX_BOOK_IMAGES) {
+            errors.push(`Chỉ được phép tải lên tối đa ${MAX_BOOK_IMAGES} hình ảnh cho mỗi cuốn sách (đang có ${images.length} ảnh).`);
+        }
+    }
+
+    return errors;
+}
+
 // Lấy danh sách sách
 exports.getAllBooks = async (req, res) => {
     try {
@@ -24,31 +173,14 @@ exports.getBookById = async (req, res) => {
 // Tạo sách mới
 exports.createBook = async (req, res) => {
     try {
-        const { title, price, category_id, authors, images, isbn } = req.body;
-
-        // Validate cơ bản
-        if (!title || !title.trim()) {
-            return res.status(400).json({ message: 'Tên sách không được để trống' });
-        }
-        if (title.trim().length > 255) {
-            return res.status(400).json({ message: 'Tên sách không được vượt quá 255 ký tự' });
-        }
-        if (price === undefined || isNaN(price) || parseFloat(price) < 0) {
-            return res.status(400).json({ message: 'Giá sách phải là số lớn hơn hoặc bằng 0' });
-        }
-        if (!category_id) {
-            return res.status(400).json({ message: 'Vui lòng chọn thể loại cho sách' });
-        }
-        if (!authors || !Array.isArray(authors) || authors.length === 0) {
-            return res.status(400).json({ message: 'Sách phải có ít nhất 1 tác giả' });
-        }
-
-        // Validate ISBN định dạng
-        if (isbn && isbn.trim()) {
-            const cleanIsbn = isbn.replace(/-/g, '').trim();
-            if (cleanIsbn.length !== 10 && cleanIsbn.length !== 13) {
-                return res.status(400).json({ message: 'Mã ISBN phải gồm 10 hoặc 13 chữ số' });
-            }
+        const validationErrors = validateBookPayload(req.body, { isUpdate: false });
+        if (validationErrors.length > 0) {
+            return res.status(400).json({
+                message: validationErrors.length === 1
+                    ? validationErrors[0]
+                    : `Dữ liệu sách chưa hợp lệ (${validationErrors.length} lỗi):`,
+                errors: validationErrors
+            });
         }
 
         const newBook = await bookService.createBook(req.body);
@@ -69,19 +201,14 @@ exports.createBook = async (req, res) => {
 // Cập nhật sách
 exports.updateBook = async (req, res) => {
     try {
-        const { price, discount_percent, title } = req.body;
-
-        if (title !== undefined && (!title || !title.trim())) {
-            return res.status(400).json({ message: 'Tên sách không được để trống' });
-        }
-        if (price !== undefined && (isNaN(price) || parseFloat(price) < 0)) {
-            return res.status(400).json({ message: 'Giá sách phải lớn hơn hoặc bằng 0' });
-        }
-        if (discount_percent !== undefined) {
-            const dp = parseFloat(discount_percent);
-            if (isNaN(dp) || dp < 0 || dp > 100) {
-                return res.status(400).json({ message: 'Phần trăm giảm giá phải từ 0 đến 100%' });
-            }
+        const validationErrors = validateBookPayload(req.body, { isUpdate: true });
+        if (validationErrors.length > 0) {
+            return res.status(400).json({
+                message: validationErrors.length === 1
+                    ? validationErrors[0]
+                    : `Dữ liệu cập nhật sách chưa hợp lệ (${validationErrors.length} lỗi):`,
+                errors: validationErrors
+            });
         }
 
         const updatedBook = await bookService.updateBook(req.params.id, req.body);

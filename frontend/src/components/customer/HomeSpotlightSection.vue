@@ -70,6 +70,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { siteConfigService } from '@/services/siteConfigService'
 import { formatImageUrl } from '@/utils/imageHelper'
 import ProductCard from '@/components/customer/ProductCard.vue'
+import { useRealtimeSync } from '@/composables/useRealtimeSync'
 
 const props = defineProps({ config: { type: Object, default: undefined } })
 defineEmits(['add-to-cart'])
@@ -106,7 +107,6 @@ const currentTab = computed(
 
 watch(spotlight, () => {
   bannerFailed.value = false
-  selectedKey.value = ''
 })
 
 watch(
@@ -117,13 +117,16 @@ watch(
   { immediate: true },
 )
 
-async function load() {
-  loading.value = true
-  error.value = ''
+async function load({ silent = false } = {}) {
+  if (!silent) {
+    loading.value = true
+    error.value = ''
+  }
   try {
     loaded.value = await siteConfigService.getSpotlight()
+    error.value = ''
   } catch {
-    error.value = 'Không thể tải sách tuyển chọn. Vui lòng thử lại.'
+    if (!silent) error.value = 'Không thể tải sách tuyển chọn. Vui lòng thử lại.'
   } finally {
     loading.value = false
   }
@@ -131,6 +134,10 @@ async function load() {
 
 onMounted(() => {
   if (props.config === undefined) load()
+})
+
+useRealtimeSync(['catalog.updated', 'flash_sale.updated'], () => {
+  if (props.config === undefined) load({ silent: true })
 })
 </script>
 

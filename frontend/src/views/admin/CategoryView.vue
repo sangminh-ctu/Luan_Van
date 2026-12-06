@@ -27,7 +27,7 @@
             <tr>
               <th scope="col" class="ps-4">Ảnh</th>
               <th scope="col">Tên thể loại</th>
-              <th scope="col">Thể loại cha (ID)</th>
+              <th scope="col">Thể loại cha</th>
               <th scope="col" class="text-center">Hiển thị trang chủ</th>
               <th scope="col" class="text-end pe-4">Thao tác</th>
             </tr>
@@ -56,7 +56,7 @@
               <td class="fw-bold text-dark">{{ cat.category_name }}</td>
               <td>
                 <span v-if="cat.parent_category_id" class="badge bg-light text-dark border">
-                  {{ cat.parent_category_id }} - {{ getParentName(cat.parent_category_id) }}
+                  {{ getParentName(cat.parent_category_id) }}
                 </span>
                 <span v-else class="badge bg-secondary opacity-50">Không có</span>
               </td>

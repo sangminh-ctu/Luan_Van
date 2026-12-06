@@ -132,6 +132,7 @@ import { ref, watch, onBeforeUnmount } from 'vue';
 import { publicBookService } from '@/services/bookService';
 import { getBookCoverUrl } from '@/utils/imageHelper';
 import ProductCard from '@/components/customer/ProductCard.vue';
+import { useRealtimeSync } from '@/composables/useRealtimeSync';
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -152,18 +153,21 @@ const error = ref('');
 const failedImages = ref({});
 let requestId = 0;
 
-async function loadBooks() {
+async function loadBooks({ silent = false } = {}) {
   const id = ++requestId;
-  loading.value = true;
-  error.value = '';
+  if (!silent) {
+    loading.value = true;
+    error.value = '';
+  }
   try {
     const result = await publicBookService.getBooks({ ...props.query, limit: 10 });
     if (id === requestId) {
       books.value = (result.books || []).slice(0, 10);
       failedImages.value = {};
+      error.value = '';
     }
   } catch {
-    if (id === requestId) error.value = 'Không thể tải sách. Vui lòng thử lại.';
+    if (id === requestId && !silent) error.value = 'Không thể tải sách. Vui lòng thử lại.';
   } finally {
     if (id === requestId) loading.value = false;
   }
@@ -171,7 +175,8 @@ async function loadBooks() {
 
 const formatCurrency = value => Number(value || 0).toLocaleString('vi-VN') + ' đ';
 
-watch(() => props.query, loadBooks, { immediate: true, deep: true });
+watch(() => props.query, () => loadBooks(), { immediate: true, deep: true });
+useRealtimeSync(['catalog.updated', 'flash_sale.updated'], () => loadBooks({ silent: true }));
 onBeforeUnmount(() => { requestId++; });
 </script>
 
