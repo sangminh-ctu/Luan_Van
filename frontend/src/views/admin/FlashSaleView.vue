@@ -64,160 +64,256 @@
             </div>
           </div>
         </div>
-        <div class="card border-0 shadow-sm mb-4">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-            <h5 class="mb-0 text-primary">Sách tham gia ({{ form.items.length }})</h5>
-            <button
-              v-if="editable"
-              type="button"
-              class="btn btn-outline-primary btn-sm"
-              @click="openPicker"
-            >
-              Chọn sách
-            </button>
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-header bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 px-4 rounded-top-4">
+            <div class="d-flex align-items-center gap-2">
+              <h5 class="mb-0 fw-bold text-dark">Sách tham gia</h5>
+              <span class="badge rounded-pill bg-primary-subtle text-primary fw-semibold px-2 py-1">
+                {{ form.items.length }}
+              </span>
+            </div>
+            <div v-if="editable" class="d-flex flex-wrap align-items-center gap-2">
+              <div v-if="form.items.length" class="input-group input-group-sm bulk-percent-group">
+                <span class="input-group-text bg-light text-secondary">Giảm chung</span>
+                <input
+                  v-model.number="bulkPercent"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  class="form-control text-center"
+                  placeholder="30"
+                  aria-label="Áp dụng nhanh phần trăm giảm theo giá bìa"
+                  @keydown.enter.prevent="applyBulkPercent"
+                />
+                <span class="input-group-text bg-light">%</span>
+                <button
+                  type="button"
+                  class="btn btn-outline-danger fw-semibold text-nowrap"
+                  :disabled="!isValidBulkPercent"
+                  @click="applyBulkPercent"
+                >
+                  Áp dụng tất cả
+                </button>
+              </div>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm fw-semibold text-nowrap px-3"
+                @click="openPicker"
+              >
+                <i class="bi bi-plus-lg me-1"></i>Chọn sách
+              </button>
+            </div>
           </div>
-          <div class="card-body">
-            <p v-if="!form.items.length" class="text-secondary text-center py-3 mb-0">
-              Chưa chọn sách. Thêm sách và nhập giá Flash Sale trước khi bật chương trình.
-            </p>
-            <div v-else class="table-responsive">
-              <table class="table align-middle">
-                <thead>
-                  <tr>
-                    <th>Sách</th>
-                    <th>Giá thường</th>
-                    <th>Giá Flash Sale</th>
-                    <th class="text-nowrap">So với giá thường</th>
-                    <th class="text-nowrap">So với giá bìa</th>
-                    <th>Tồn kho</th>
-                    <th v-if="editable">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(item, index) in form.items" :key="item.book_id">
-                    <td>
-                      <div class="d-flex align-items-center gap-3">
-                        <img
-                          :src="bookCover(item.book)"
-                          :alt="item.book.title"
-                          class="rounded shadow-sm border book-thumb"
-                        />
-                        <div>
-                          <strong>{{ item.book.title }}</strong>
-                          <div class="small text-secondary">{{ item.book.isbn }}</div>
-                          <span v-if="!item.book.is_active" class="badge text-bg-warning"
-                            >Đã ngừng bán</span
-                          >
-                        </div>
+
+          <div class="card-body p-3 p-md-4">
+            <div v-if="!form.items.length" class="text-center py-5 text-secondary">
+              <i class="bi bi-book fs-2 d-block mb-2 opacity-50"></i>
+              <p class="mb-0">
+                Chưa chọn sách. Thêm sách và nhập % giảm theo giá bìa trước khi bật chương trình.
+              </p>
+            </div>
+
+            <div v-else class="d-flex flex-column gap-3">
+              <div
+                v-for="(item, index) in form.items"
+                :key="item.book_id"
+                class="flash-item-card border rounded-3 p-3 bg-white"
+                :class="{ 'flash-item-card--invalid': invalidPrice(item) || invalidPercent(item) }"
+              >
+                <!-- Hàng trên: Thông tin sách + Giá gốc/Tồn kho + Thao tác -->
+                <div class="d-flex align-items-start justify-content-between gap-3 pb-3 border-bottom">
+                  <div class="d-flex align-items-start gap-3 min-w-0">
+                    <img
+                      :src="bookCover(item.book)"
+                      :alt="item.book.title"
+                      class="rounded-2 border shadow-sm book-thumb"
+                    />
+                    <div class="min-w-0">
+                      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge bg-light text-secondary border">#{{ index + 1 }}</span>
+                        <h6 class="mb-0 fw-bold text-dark">{{ item.book.title }}</h6>
+                        <span v-if="!item.book.is_active" class="badge text-bg-warning">
+                          Đã ngừng bán
+                        </span>
                       </div>
-                    </td>
-                    <td class="text-nowrap">
-                      <div class="fw-semibold">{{ money(regular(item.book)) }}</div>
-                      <div
-                        v-if="regular(item.book) < Number(item.book.price)"
-                        class="small text-secondary"
-                      >
-                        <s>{{ money(item.book.price) }}</s>
-                        <span class="badge text-bg-light border ms-1"
-                          >-{{ Number(item.book.discount_percent) }}%</span
+
+                      <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
+                        <span>ISBN: <strong class="text-dark fw-medium">{{ item.book.isbn || '—' }}</strong></span>
+                        <span class="text-muted">·</span>
+                        <span>Giá bìa: <strong class="text-dark">{{ money(item.book.price) }}</strong></span>
+                        <span class="text-muted">·</span>
+                        <span v-if="regular(item.book) < Number(item.book.price)">
+                          Giá thường:
+                          <strong class="text-dark">{{ money(regular(item.book)) }}</strong>
+                          <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">
+                            -{{ Number(item.book.discount_percent) }}%
+                          </span>
+                        </span>
+                        <span v-else class="text-secondary">Không giảm giá thường</span>
+                        <span class="text-muted">·</span>
+                        <span
+                          :class="
+                            Number(item.book.inventory?.stock_quantity) > 0
+                              ? 'text-secondary'
+                              : 'text-warning-emphasis fw-semibold'
+                          "
                         >
+                          Tồn kho:
+                          <strong>{{ item.book.inventory?.stock_quantity || 0 }}</strong>
+                          <span v-if="!Number(item.book.inventory?.stock_quantity)"> (Hết hàng)</span>
+                        </span>
                       </div>
-                    </td>
-                    <td class="flash-price-cell">
-                      <div class="input-group has-validation">
-                        <input
-                          v-model.number="item.sale_price"
-                          :aria-label="'Giá Flash Sale: ' + item.book.title"
-                          class="form-control"
-                          :class="{ 'is-invalid': invalidPrice(item) }"
-                          type="number"
-                          min="1"
-                          :max="regular(item.book) - 1"
-                          step="1"
-                          required
-                          :readonly="!editable"
-                          placeholder="0"
-                        />
-                        <span class="input-group-text">đ</span>
-                        <div class="invalid-feedback">
-                          Giá phải lớn hơn 0 và thấp hơn {{ money(regular(item.book)) }}.
-                        </div>
+                    </div>
+                  </div>
+
+                  <div v-if="editable" class="btn-group btn-group-sm flex-shrink-0">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      :disabled="index === 0"
+                      title="Đưa sách lên"
+                      aria-label="Đưa sách lên"
+                      @click="move(index, -1)"
+                    >
+                      <i class="bi bi-arrow-up"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      :disabled="index === form.items.length - 1"
+                      title="Đưa sách xuống"
+                      aria-label="Đưa sách xuống"
+                      @click="move(index, 1)"
+                    >
+                      <i class="bi bi-arrow-down"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      title="Bỏ sách"
+                      aria-label="Bỏ sách"
+                      @click="form.items.splice(index, 1)"
+                    >
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Hàng dưới: 4 ô cấu hình thẳng hàng đều nhau -->
+                <div class="row g-3 pt-3 align-items-start">
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1">
+                      % giảm (theo giá bìa)
+                    </label>
+                    <div class="input-group input-group-sm has-validation">
+                      <input
+                        v-model.number="item.discount_percent"
+                        :aria-label="'Phần trăm giảm theo giá bìa: ' + item.book.title"
+                        class="form-control fw-semibold"
+                        :class="{ 'is-invalid': invalidPercent(item) }"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        :readonly="!editable"
+                        placeholder="30"
+                        @input="onPercentInput(item)"
+                      />
+                      <span class="input-group-text bg-light">%</span>
+                      <div class="invalid-feedback">
+                        <template v-if="item.discount_percent < 0 || item.discount_percent > 100">
+                          Nhập % trong khoảng 0 đến 100.
+                        </template>
+                        <template v-else-if="Number(item.book.discount_percent || 0) > 0">
+                          Phải lớn hơn mức giảm thường ({{ Number(item.book.discount_percent) }}%) và nhỏ hơn 100%.
+                        </template>
+                        <template v-else>Nhập mức giảm từ 1% đến 99%.</template>
                       </div>
-                      <div v-if="!invalidPrice(item)" class="mt-1">
-                        <span class="fw-bold text-danger fs-6">{{ money(item.sale_price) }}</span>
-                        <span class="small text-success ms-1"
-                          >(rẻ hơn {{ money(regular(item.book) - item.sale_price) }})</span
-                        >
+                    </div>
+                  </div>
+
+                  <div class="col-6 col-md-4">
+                    <label class="form-label small fw-semibold text-secondary mb-1">
+                      Giá Flash Sale
+                    </label>
+                    <div class="input-group input-group-sm has-validation">
+                      <input
+                        v-model.number="item.sale_price"
+                        :aria-label="'Giá Flash Sale: ' + item.book.title"
+                        class="form-control fw-bold text-danger"
+                        :class="{ 'is-invalid': invalidPrice(item) }"
+                        type="number"
+                        min="1"
+                        :max="regular(item.book) - 1"
+                        step="1"
+                        required
+                        :readonly="!editable"
+                        placeholder="0"
+                        @input="onPriceInput(item)"
+                      />
+                      <span class="input-group-text bg-light">đ</span>
+                      <div class="invalid-feedback">
+                        Giá phải lớn hơn 0 và thấp hơn giá bán hiện tại ({{ money(regular(item.book)) }}).
                       </div>
-                    </td>
-                    <td>
-                      <span
-                        v-if="!invalidPrice(item)"
-                        class="badge rounded-pill text-bg-danger fs-6 fw-semibold"
-                        >-{{ discountPercent(item.sale_price, regular(item.book)) }}%</span
-                      >
-                      <span v-else class="text-secondary">—</span>
-                    </td>
-                    <td>
-                      <span
-                        v-if="!invalidPrice(item)"
-                        class="badge rounded-pill text-bg-warning fs-6 fw-semibold"
-                        >-{{ discountPercent(item.sale_price, item.book.price) }}%</span
-                      >
-                      <span v-else class="text-secondary">—</span>
-                    </td>
-                    <td>
-                      <span
-                        :class="
-                          Number(item.book.inventory?.stock_quantity) > 0
-                            ? ''
-                            : 'text-warning-emphasis'
-                        "
-                        >{{ item.book.inventory?.stock_quantity || 0 }}</span
-                      >
-                      <div
-                        v-if="!Number(item.book.inventory?.stock_quantity)"
-                        class="small text-warning-emphasis"
-                      >
-                        Đang hết hàng
-                      </div>
-                    </td>
-                    <td v-if="editable">
-                      <div class="btn-group">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-outline-secondary"
-                          :disabled="index === 0"
-                          aria-label="Đưa sách lên"
-                          @click="move(index, -1)"
-                        >
-                          <i class="bi bi-arrow-up"></i></button
-                        ><button
-                          type="button"
-                          class="btn btn-sm btn-outline-secondary"
-                          :disabled="index === form.items.length - 1"
-                          aria-label="Đưa sách xuống"
-                          @click="move(index, 1)"
-                        >
-                          <i class="bi bi-arrow-down"></i></button
-                        ><button
-                          type="button"
-                          class="btn btn-sm btn-outline-danger"
-                          aria-label="Bỏ sách"
-                          @click="form.items.splice(index, 1)"
-                        >
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                    </div>
+                  </div>
+
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold text-secondary mb-1">
+                      SL Flash
+                    </label>
+                    <input
+                      v-model.number="item.flash_quantity"
+                      :aria-label="'Số lượng Flash Sale: ' + item.book.title"
+                      class="form-control form-control-sm"
+                      type="number"
+                      min="1"
+                      step="1"
+                      :readonly="!editable"
+                      placeholder="Không giới hạn"
+                    />
+                  </div>
+
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold text-secondary mb-1">
+                      Tối đa/đơn
+                    </label>
+                    <input
+                      v-model.number="item.max_per_order"
+                      :aria-label="'Tối đa mỗi đơn: ' + item.book.title"
+                      class="form-control form-control-sm"
+                      type="number"
+                      min="1"
+                      step="1"
+                      :readonly="!editable"
+                      placeholder="2"
+                    />
+                  </div>
+                </div>
+
+                <!-- Thanh tóm tắt mức giảm -->
+                <div
+                  v-if="!invalidPrice(item) && !invalidPercent(item)"
+                  class="flash-summary-bar mt-3 px-3 py-2 rounded-2 d-flex flex-wrap align-items-center gap-2 small"
+                >
+                  <span class="fw-bold text-danger">{{ money(item.sale_price) }}</span>
+                  <span class="text-success fw-medium">
+                    <i class="bi bi-tag-fill me-1"></i>Tiết kiệm
+                    {{ money(Number(item.book.price) - item.sale_price) }} so với giá bìa
+                  </span>
+                  <span class="text-muted">·</span>
+                  <span class="text-secondary">
+                    Rẻ hơn giá bán hiện tại
+                    <strong class="text-dark">{{ money(regular(item.book) - item.sale_price) }}</strong>
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
         <div class="d-flex gap-2">
-          <button v-if="editable" type="submit" class="btn btn-primary">
+          <button v-if="editable" type="submit" class="btn btn-primary" :disabled="busy || hasInvalidItems">
             {{ busy ? 'Đang lưu...' : 'Lưu chương trình' }}</button
           ><button type="button" class="btn btn-outline-secondary" @click="editing = false">
             Về danh sách
@@ -500,7 +596,8 @@ const editing = ref(false),
 const bookPage = ref(1),
   bookPages = ref(1),
   searchInput = ref(null),
-  confirmation = ref(null)
+  confirmation = ref(null),
+  bulkPercent = ref(null)
 const labels = {
   draft: 'Bản nháp',
   upcoming: 'Sắp diễn ra',
@@ -512,16 +609,62 @@ const actionLabels = { publish: 'Bật', cancel: 'Hủy', end: 'Kết thúc sớ
 const editable = computed(
   () => !form.value.flash_sale_id || ['draft', 'upcoming'].includes(form.value.display_status),
 )
+const isValidBulkPercent = computed(
+  () =>
+    typeof bulkPercent.value === 'number' &&
+    Number.isFinite(bulkPercent.value) &&
+    bulkPercent.value >= 0 &&
+    bulkPercent.value <= 100,
+)
 const regular = (b) => Math.round(Number(b.price) * (1 - Number(b.discount_percent || 0) / 100))
-// Phần trăm giảm của giá Flash Sale so với một mốc giá (giá thường hoặc giá bìa).
+// Phần trăm giảm của giá Flash Sale so với giá bìa, làm tròn số nguyên khớp badge phía khách.
 const discountPercent = (salePrice, basePrice) => {
   const base = Number(basePrice)
   const sale = Number(salePrice)
   if (!(base > 0) || !Number.isFinite(sale)) return 0
-  return Math.round((1 - sale / base) * 1000) / 10
+  return Math.round((1 - sale / base) * 100)
+}
+const priceFromCoverPercent = (basePrice, percent) =>
+  Math.round(Number(basePrice) * (1 - Number(percent) / 100))
+function onPercentInput(item) {
+  const raw = item.discount_percent
+  if (raw === '' || raw === null || raw === undefined) {
+    item.sale_price = null
+    return
+  }
+  const pct = Number(raw)
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+    item.sale_price = null
+    return
+  }
+  item.sale_price = priceFromCoverPercent(item.book.price, pct)
+}
+function onPriceInput(item) {
+  const sale = Number(item.sale_price)
+  if (Number.isFinite(sale) && sale > 0) {
+    item.discount_percent = discountPercent(sale, item.book.price)
+  } else {
+    item.discount_percent = null
+  }
+}
+function applyBulkPercent() {
+  if (!isValidBulkPercent.value) return
+  const pct = Math.round(Number(bulkPercent.value))
+  bulkPercent.value = pct
+  for (const item of form.value.items) {
+    item.discount_percent = pct
+    item.sale_price = priceFromCoverPercent(item.book.price, pct)
+  }
 }
 const invalidPrice = (i) =>
   !Number.isSafeInteger(i.sale_price) || i.sale_price <= 0 || i.sale_price >= regular(i.book)
+const invalidPercent = (i) =>
+  typeof i.discount_percent !== 'number' ||
+  !Number.isFinite(i.discount_percent) ||
+  i.discount_percent < 0 ||
+  i.discount_percent > 100 ||
+  invalidPrice(i)
+const hasInvalidItems = computed(() => form.value.items.some((i) => invalidPrice(i) || invalidPercent(i)))
 const money = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ'
 const bookCover = (book) => {
   const images = book?.images
@@ -561,19 +704,30 @@ async function load(p = page.value) {
 function create() {
   error.value = ''
   message.value = ''
+  bulkPercent.value = null
   form.value = { name: '', start_at: '', end_at: '', items: [] }
   editing.value = true
 }
 async function edit(id) {
   busy.value = true
   error.value = ''
+  bulkPercent.value = null
   try {
     const r = await flashSaleService.detail(id)
     form.value = {
       ...r,
       start_at: localDate(r.start_at),
       end_at: localDate(r.end_at),
-      items: r.items.map((i) => ({ ...i, sale_price: Number(i.sale_price) })),
+      items: r.items.map((i) => {
+        const salePrice = Number(i.sale_price)
+        return {
+          ...i,
+          sale_price: salePrice,
+          discount_percent: discountPercent(salePrice, i.book?.price),
+          flash_quantity: i.flash_quantity ?? '',
+          max_per_order: i.max_per_order ?? 2,
+        }
+      }),
     }
     editing.value = true
   } catch (e) {
@@ -589,7 +743,7 @@ async function save() {
     error.value = 'Thời gian kết thúc phải sau thời gian bắt đầu.'
     return
   }
-  if (form.value.items.some(invalidPrice)) {
+  if (hasInvalidItems.value) {
     error.value = 'Kiểm tra lại giá Flash Sale của các sách.'
     return
   }
@@ -654,10 +808,22 @@ async function openPicker() {
 }
 function add(book) {
   if (form.value.items.some((i) => i.book_id === book.book_id)) return
+  const basePrice = Number(book.price)
+  const regularPrice = regular(book)
+  const regularPct = Number(book.discount_percent || 0)
+  let pct = Math.min(99, Math.max(Math.ceil(regularPct) + 10, 20))
+  let salePrice = priceFromCoverPercent(basePrice, pct)
+  if (salePrice >= regularPrice) {
+    salePrice = Math.max(1, regularPrice - 1)
+    pct = discountPercent(salePrice, basePrice)
+  }
   form.value.items.push({
     book_id: book.book_id,
     book,
-    sale_price: Math.max(1, Math.floor(regular(book) * 0.9)),
+    discount_percent: pct,
+    sale_price: salePrice,
+    flash_quantity: Number(book.inventory?.stock_quantity) > 0 ? Number(book.inventory.stock_quantity) : '',
+    max_per_order: 2,
   })
 }
 function move(i, delta) {
@@ -671,12 +837,28 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.flash-price-cell {
-  min-width: 200px;
+.bulk-percent-group {
+  width: 280px;
+}
+.flash-item-card {
+  border-color: #e9ecef !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.flash-item-card:hover {
+  border-color: #dee2e6 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+.flash-item-card--invalid {
+  border-color: rgba(220, 53, 69, 0.55) !important;
+  background-color: #fffafb !important;
+}
+.flash-summary-bar {
+  background-color: #f8f9fa;
+  border: 1px solid #eef0f3;
 }
 .book-thumb {
-  width: 48px;
-  height: 64px;
+  width: 44px;
+  height: 60px;
   object-fit: cover;
   flex-shrink: 0;
 }

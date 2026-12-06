@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
         
         <!-- Logo -->
         <router-link to="/" class="text-decoration-none">
-          <img src="../../assets/images/logo/logo1.png" alt="FAHASA" height="40" class="header-logo" style="object-fit: contain;">
+          <img src="../../assets/images/logo/misalogo.png" alt="MISA" height="40" class="header-logo" style="object-fit: contain;">
         </router-link>
 
         <!-- Search Area -->

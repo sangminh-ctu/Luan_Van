@@ -1,7 +1,7 @@
 <template>
   <section
     class="home-shelf rounded-4 shadow-sm overflow-hidden mb-4"
-    :class="variant === 'limited' ? 'shelf-limited' : 'bg-white'"
+    :class="variant === 'limited' ? 'shelf-limited' : variant === 'ocean' ? 'shelf-ocean' : 'bg-white'"
     :aria-label="title"
     :aria-busy="loading"
   >
@@ -10,18 +10,18 @@
         <img v-if="iconImage" :src="iconImage" alt="" class="shelf-icon-img flex-shrink-0" />
         <div>
           <div class="d-flex align-items-center flex-wrap gap-2">
-            <h5 class="fw-bold mb-0" :class="variant === 'limited' ? 'text-dark fs-4' : ''">
-              <i v-if="!iconImage" :class="['bi', icon, 'text-danger me-2']" aria-hidden="true"></i>{{ title }}
+            <h5 class="fw-bold mb-0" :class="variant === 'limited' ? 'text-dark fs-4' : variant === 'ocean' ? 'text-white fs-5' : ''">
+              <i v-if="!iconImage" :class="['bi', icon, variant === 'ocean' ? 'ocean-icon' : 'text-danger', 'me-2']" aria-hidden="true"></i>{{ title }}
             </h5>
             <span v-if="badgeText" class="shelf-badge">{{ badgeText }}</span>
           </div>
-          <p v-if="description" class="small text-secondary mt-1 mb-0">{{ description }}</p>
+          <p v-if="description" class="small mt-1 mb-0" :class="variant === 'ocean' ? 'ocean-desc' : 'text-secondary'">{{ description }}</p>
         </div>
       </div>
       <RouterLink
         :to="{ path: '/books', query }"
         class="small text-decoration-none fw-semibold text-nowrap"
-        :class="variant === 'limited' ? 'limited-more-link' : 'text-danger'"
+        :class="variant === 'limited' ? 'limited-more-link' : variant === 'ocean' ? 'ocean-more-link' : 'text-danger'"
       >{{ variant === 'limited' ? 'Xem thêm' : 'Xem tất cả' }} <i class="bi bi-chevron-right" aria-hidden="true"></i></RouterLink>
     </div>
 
@@ -193,6 +193,32 @@ onBeforeUnmount(() => { requestId++; });
   background: transparent;
   border-bottom: none;
   padding-bottom: 4px !important;
+}
+.shelf-ocean {
+  background: linear-gradient(180deg, #e3f0fc 0%, #f4f9fe 100%);
+  border: 1px solid #cfe3f7;
+}
+.shelf-ocean .shelf-heading {
+  background: #1565c0;
+  border-bottom: none;
+  padding: 14px 18px !important;
+}
+.ocean-icon {
+  color: #ffffff;
+}
+.ocean-desc {
+  color: rgba(255, 255, 255, 0.85);
+}
+.ocean-more-link {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  padding: 5px 14px;
+  transition: background 0.2s ease;
+}
+.ocean-more-link:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 .shelf-icon-img {
   width: 52px;

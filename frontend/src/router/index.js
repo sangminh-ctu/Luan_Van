@@ -50,6 +50,7 @@ const router = createRouter({
         { path: 'cart', name: 'cart', component: CartView, meta: { requiresAuth: true } },
         { path: 'checkout', name: 'checkout', component: CheckoutView, meta: { requiresAuth: true } },
         { path: 'payment/vnpay-return', name: 'vnpay-return', component: () => import('@/views/customer/PaymentResultView.vue'), meta: { requiresAuth: true } },
+        { path: 'order-success', name: 'order-success', component: () => import('@/views/customer/OrderSuccessView.vue'), meta: { requiresAuth: true } },
         { path: 'orders', name: 'customer-orders', component: OrderTrackingView, meta: { requiresAuth: true } },
         { path: 'orders/:orderId', name: 'customer-order-detail', component: OrderTrackingView, meta: { requiresAuth: true } },
         { path: 'account', name: 'customer-account', component: () => import('@/views/customer/AccountView.vue'), meta: { requiresAuth: true } },

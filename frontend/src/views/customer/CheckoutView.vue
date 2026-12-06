@@ -347,15 +347,20 @@
             </div>
 
             <form class="mb-4" novalidate @submit.prevent="applyVoucher">
-              <button
-                type="button"
-                class="btn btn-outline-danger btn-sm mb-3"
-                :disabled="isSubmitting || previewBusy || suggestionBusy"
-                @click="loadSuggestions"
-              >
-                <i class="bi bi-stars me-1"></i
-                >{{ suggestionBusy ? 'Đang tìm ưu đãi…' : 'Tìm mã tiết kiệm nhất' }}
-              </button>
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <label for="checkout-voucher" class="form-label fw-semibold small mb-0">Mã giảm giá</label>
+                <!-- Tạm ẩn nút tìm mã tiết kiệm trên giao diện; xóa v-if="false" để mở lại -->
+                <button
+                  v-if="false"
+                  type="button"
+                  class="btn btn-outline-danger btn-sm text-nowrap"
+                  :disabled="isSubmitting || previewBusy || suggestionBusy"
+                  @click="loadSuggestions"
+                >
+                  <i class="bi bi-stars me-1"></i
+                  >{{ suggestionBusy ? 'Đang tìm ưu đãi…' : 'Tìm mã tiết kiệm nhất' }}
+                </button>
+              </div>
               <div v-if="suggestionError" class="small text-danger mb-2" role="alert">
                 {{ suggestionError }}
               </div>
@@ -408,7 +413,6 @@
                   >Gợi ý không giữ lượt. Điều kiện được kiểm tra lại khi đặt hàng.</small
                 >
               </div>
-              <label for="checkout-voucher" class="form-label fw-semibold small">Mã giảm giá</label>
               <div class="input-group">
                 <input
                   id="checkout-voucher"
@@ -845,8 +849,8 @@ async function handlePlaceOrder() {
       return
     }
     router.push({
-      path: '/orders',
-      query: { placed: createdOrder.order_code },
+      path: '/order-success',
+      query: { code: createdOrder.order_code },
     })
   } catch (error) {
     const status = error.response?.status

@@ -18,12 +18,35 @@
           <span class="text-white small fw-medium">{{
             sale.display_status === 'upcoming' ? 'Bắt đầu sau' : 'Kết thúc trong'
           }}</span>
-          <span class="d-flex align-items-center gap-1 fw-bold" aria-label="Thời gian còn lại">
-            <span class="flash-timer-box">{{ countdown.hours }}</span>
-            <span class="text-white fw-bold">:</span>
-            <span class="flash-timer-box">{{ countdown.minutes }}</span>
-            <span class="text-white fw-bold">:</span>
-            <span class="flash-timer-box">{{ countdown.seconds }}</span>
+          <span class="d-inline-flex align-items-start gap-1 fw-bold" aria-label="Thời gian còn lại">
+            <template v-if="countdown.hasDays">
+              <span class="flash-timer-unit">
+                <span class="flash-timer-box">{{ countdown.days }}</span>
+                <span class="flash-timer-label">Ngày</span>
+              </span>
+              <span class="flash-timer-sep text-white fw-bold">:</span>
+              <span class="flash-timer-unit">
+                <span class="flash-timer-box">{{ countdown.hours }}</span>
+                <span class="flash-timer-label">Giờ</span>
+              </span>
+              <span class="flash-timer-sep text-white fw-bold">:</span>
+              <span class="flash-timer-unit">
+                <span class="flash-timer-box">{{ countdown.minutes }}</span>
+                <span class="flash-timer-label">Phút</span>
+              </span>
+              <span class="flash-timer-sep text-white fw-bold">:</span>
+              <span class="flash-timer-unit">
+                <span class="flash-timer-box">{{ countdown.seconds }}</span>
+                <span class="flash-timer-label">Giây</span>
+              </span>
+            </template>
+            <template v-else>
+              <span class="flash-timer-box">{{ countdown.hours }}</span>
+              <span class="text-white fw-bold align-self-center">:</span>
+              <span class="flash-timer-box">{{ countdown.minutes }}</span>
+              <span class="text-white fw-bold align-self-center">:</span>
+              <span class="flash-timer-box">{{ countdown.seconds }}</span>
+            </template>
           </span>
         </template>
       </div>
@@ -337,11 +360,21 @@ let offset = 0,
   timer,
   requestId = 0,
   lastExpired = ''
-const countdown = computed(() => ({
-  hours: String(Math.floor(remaining.value / 3600)).padStart(2, '0'),
-  minutes: String(Math.floor((remaining.value % 3600) / 60)).padStart(2, '0'),
-  seconds: String(remaining.value % 60).padStart(2, '0'),
-}))
+const countdown = computed(() => {
+  const total = Math.max(0, remaining.value)
+  const hasDays = total >= 86400
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  return {
+    hasDays,
+    days: String(days).padStart(2, '0'),
+    hours: String(hours).padStart(2, '0'),
+    minutes: String(minutes).padStart(2, '0'),
+    seconds: String(seconds).padStart(2, '0'),
+  }
+})
 const money = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ'
 function tick() {
   if (!sale.value) return
@@ -413,6 +446,22 @@ onBeforeUnmount(() => {
   width: 1.5px;
   height: 22px;
   background-color: rgba(255, 255, 255, 0.45);
+}
+.flash-timer-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.flash-timer-label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.2px;
+}
+.flash-timer-sep {
+  line-height: 30px;
 }
 .flash-timer-box {
   background-color: #ffffff;

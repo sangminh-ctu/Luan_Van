@@ -7,31 +7,18 @@
       <!-- Khu vực ảnh bìa, nhãn giảm giá và nút yêu thích -->
       <div class="position-relative p-3 pb-2 text-center">
         <div class="position-absolute top-0 start-0 m-2 z-2 d-flex flex-column align-items-start gap-1">
-          <span
-            v-if="discountPercent > 0"
-            class="badge bg-danger rounded-2 px-2 py-1 fw-semibold shadow-sm"
-          >
-            -{{ Math.round(discountPercent) }}%
+          <span v-if="discountPercent > 0" class="book-pill pill-discount">
+            <i class="bi bi-tag-fill" aria-hidden="true"></i>-{{ Math.round(discountPercent) }}%
           </span>
           <span
-            v-else-if="primaryTag"
-            class="badge rounded-2 px-2 py-1 fw-semibold shadow-sm"
-            :style="{ backgroundColor: primaryTag.color }"
+            v-for="tag in visibleTags"
+            :key="tag.tag_id || tag.tag_name"
+            class="book-pill"
+            :style="tagStyle(tag)"
           >
-            {{ primaryTag.tag_name }}
+            <i :class="['bi', tagIcon(tag)]" aria-hidden="true"></i>{{ tag.tag_name }}
           </span>
         </div>
-
-        <button
-          type="button"
-          class="btn btn-light btn-sm rounded-circle border shadow-sm position-absolute top-0 end-0 m-2 z-2 d-inline-flex align-items-center justify-content-center heart-btn"
-          :title="isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'"
-          :aria-label="isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'"
-          :aria-pressed="isFavorite"
-          @click.prevent.stop="toggleFavorite"
-        >
-          <i class="bi" :class="isFavorite ? 'bi-heart-fill text-danger' : 'bi-heart text-secondary'"></i>
-        </button>
 
         <img
           v-if="book.images?.length && !imageFailed"
@@ -110,8 +97,6 @@
 import { ref, computed, watch } from 'vue';
 import { getBookCoverUrl } from '@/utils/imageHelper';
 
-const FAVORITES_KEY = 'bookstore_favorite_ids';
-
 const props = defineProps({
   book: {
     type: Object,
@@ -122,47 +107,10 @@ const props = defineProps({
 defineEmits(['add-to-cart']);
 
 const imageFailed = ref(false);
-const isFavorite = ref(false);
-
-function readFavorites() {
-  try {
-    const raw = localStorage.getItem(FAVORITES_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(Number) : [];
-  } catch {
-    return [];
-  }
-}
-
-function syncFavoriteState() {
-  const id = Number(props.book?.book_id);
-  isFavorite.value = readFavorites().includes(id);
-}
-
-function toggleFavorite() {
-  const id = Number(props.book?.book_id);
-  if (!id) return;
-  const list = readFavorites();
-  const idx = list.indexOf(id);
-  if (idx >= 0) {
-    list.splice(idx, 1);
-    isFavorite.value = false;
-  } else {
-    list.push(id);
-    isFavorite.value = true;
-  }
-  try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(list));
-  } catch {
-    // Bỏ qua nếu trình duyệt chặn localStorage
-  }
-}
-
 watch(
   () => props.book?.book_id,
   () => {
     imageFailed.value = false;
-    syncFavoriteState();
   },
   { immediate: true }
 );
@@ -175,7 +123,17 @@ const discountPercent = computed(() => {
   return Number(props.book.effective_discount_percent ?? props.book.discount_percent ?? 0);
 });
 
-const primaryTag = computed(() => props.book.tags?.[0] || null);
+const visibleTags = computed(() => (props.book.tags || []).slice(0, 2));
+
+// Kiểu nhãn cố định theo tên: Sách mới (xanh dương), Độc quyền (tím), Giới hạn (cam)
+const TAG_STYLES = {
+  'sách mới': { bg: '#1e6fe0', icon: 'bi-stars' },
+  'độc quyền': { bg: '#7c3aed', icon: 'bi-gem' },
+  'giới hạn': { bg: '#ea7a0c', icon: 'bi-award-fill' }
+};
+const tagKey = tag => String(tag?.tag_name || '').trim().toLowerCase();
+const tagStyle = tag => ({ backgroundColor: TAG_STYLES[tagKey(tag)]?.bg || tag.color || '#6c757d' });
+const tagIcon = tag => TAG_STYLES[tagKey(tag)]?.icon || 'bi-bookmark-fill';
 
 const coverUrl = computed(() => getBookCoverUrl(props.book.images, props.book.title));
 
@@ -207,11 +165,24 @@ function formatCurrency(val) {
   height: 195px;
   object-fit: contain;
 }
-.heart-btn {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background-color: #ffffff;
+.book-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.book-pill .bi {
+  font-size: 10px;
+}
+.pill-discount {
+  background: #dc3545;
 }
 .book-title {
   font-size: 15px;

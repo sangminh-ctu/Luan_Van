@@ -27,7 +27,7 @@
           
           <!-- Cột 1: Thông tin công ty & Logo -->
           <div class="col-lg-4 border-end pe-4 mb-4 mb-lg-0">
-            <img src="../../assets/images/logo/logo1.png" alt="MISA" height="45" class="mb-3">
+            <img src="../../assets/images/logo/misalogo.png" alt="MISA" height="45" class="mb-3">
             <p class="text-muted small lh-base mb-2">
               Lầu 5, 387-389 Long Châu, Vĩnh Long<br>
               Công Ty Cổ Phần Phát Hành Sách Misa<br>
@@ -36,22 +36,6 @@
             <p class="text-muted small lh-base mb-3">
               Misa.com nhận đặt hàng trực tuyến và giao hàng tận nơi. KHÔNG hỗ trợ đặt mua và nhận hàng trực tiếp tại văn phòng cũng như tất cả Hệ Thống Misa trên toàn quốc.
             </p>
-            
-            <!-- Mạng xã hội -->
-            <div class="d-flex gap-2 mb-3">
-              <a href="#" class="social-icon"><img src="https://via.placeholder.com/32x32/3b5998/fff?text=f" class="rounded-circle"></a>
-              <a href="#" class="social-icon"><img src="https://via.placeholder.com/32x32/c32aa3/fff?text=ig" class="rounded-circle"></a>
-              <a href="#" class="social-icon"><img src="https://via.placeholder.com/32x32/ff0000/fff?text=yt" class="rounded-circle"></a>
-              <a href="#" class="social-icon"><img src="https://via.placeholder.com/32x32/3b5998/fff?text=t" class="rounded-circle"></a>
-              <a href="#" class="social-icon"><img src="https://via.placeholder.com/32x32/1da1f2/fff?text=tw" class="rounded-circle"></a>
-              <a href="#" class="social-icon"><img src="https://via.placeholder.com/32x32/bd081c/fff?text=p" class="rounded-circle"></a>
-            </div>
-
-            <!-- Tải App -->
-            <div class="d-flex gap-2">
-              <img src="https://via.placeholder.com/110x35/000/fff?text=Google+Play" class="rounded" style="cursor: pointer;">
-              <img src="https://via.placeholder.com/110x35/000/fff?text=App+Store" class="rounded" style="cursor: pointer;">
-            </div>
           </div>
 
           <!-- Cột phải: Chứa 3 cột Dịch vụ, Hỗ trợ, Tài khoản và Liên hệ -->

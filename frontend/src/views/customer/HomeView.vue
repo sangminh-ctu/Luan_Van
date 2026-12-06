@@ -261,7 +261,7 @@
         </div>
       </div>
 
-      <HomeBookShelf title="Sách Mới Về" icon="bi-stars"
+      <HomeBookShelf title="Sách Mới Về" icon="bi-stars" variant="ocean"
         description="Những cuốn sách mới phát hành được tuyển chọn."
         :query="newestQuery" empty-message="Chưa có sách mới nào được gắn nhãn."
         @add-to-cart="handleAddToCart" />
@@ -339,7 +339,8 @@ let toastTimer;
 // Tải độc lập để lỗi ở một khu vực không chặn phần còn lại.
 const fetchHomeData = async ({ silent = false } = {}) => {
   await Promise.allSettled([
-    categoryStore.fetchCategories().then(() => {
+    // Khi nhận sự kiện realtime (silent) phải bỏ qua cache 5 phút của store
+    categoryStore.fetchCategories(silent).then(() => {
       categoriesList.value = categoryStore.categoryTree;
     }),
     updateBestSellers({ silent }),
