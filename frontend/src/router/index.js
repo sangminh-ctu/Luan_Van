@@ -83,7 +83,7 @@ const router = createRouter({
         { path: 'stock-receipts/create', name: 'admin-stock-receipts-create', component: StockReceiptFormView, meta: { permission: 'stock_receipts.create' } },
         { path: 'orders', name: 'admin-orders', component: OrderListView, meta: { permission: 'orders.view' } },
         { path: 'orders/:id', name: 'admin-order-detail', component: OrderDetailView, meta: { permission: 'orders.view' } },
-        { path: 'shipments', name: 'admin-shipments', component: OrderListView, meta: { permission: 'orders.view' } },
+        { path: 'shipments', redirect: { name: 'admin-orders' } },
         {
           path: 'users',
           component: () => import('@/views/admin/UserView.vue'),

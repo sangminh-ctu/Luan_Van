@@ -397,42 +397,29 @@
               <div class="row mb-3 align-items-center">
                 <label class="col-sm-3 col-form-label text-secondary small">Email</label>
                 <div class="col-sm-7">
-                  <template v-if="isGoogleAccount">
-                    <div class="input-group">
-                      <input
-                        :value="profileForm.email"
-                        type="email"
-                        class="form-control bg-light text-secondary"
-                        disabled
-                        readonly
-                      />
-                      <span class="input-group-text bg-light text-secondary small">
-                        <i class="bi bi-google me-1" aria-hidden="true"></i>Google
-                      </span>
-                    </div>
-                    <div class="form-text text-secondary" style="font-size: 12px">
-                      <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Email được liên kết từ Google nên không thể thay đổi.
-                    </div>
-                  </template>
-                  <div v-else class="input-group">
+                  <div class="input-group">
                     <input
-                      ref="emailInputRef"
-                      v-model.trim="profileForm.email"
+                      :value="profileForm.email"
                       type="email"
-                      class="form-control border-end-0"
-                      :readonly="!editingEmail"
+                      class="form-control bg-light text-secondary"
                       placeholder="Chưa có email"
-                      required
+                      disabled
+                      readonly
                     />
-                    <span class="input-group-text bg-white border-start-0">
-                      <button
-                        type="button"
-                        class="btn btn-link btn-sm p-0 text-decoration-none"
-                        @click="enableEmailEdit"
-                      >
-                        {{ profileForm.email ? 'Thay đổi' : 'Thêm mới' }}
-                      </button>
+                    <span v-if="isGoogleAccount" class="input-group-text bg-light text-secondary small">
+                      <i class="bi bi-google me-1" aria-hidden="true"></i>Google
                     </span>
+                    <span v-else class="input-group-text bg-light text-secondary small" title="Email không thể thay đổi">
+                      <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                    </span>
+                  </div>
+                  <div class="form-text text-secondary" style="font-size: 12px">
+                    <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>
+                    {{
+                      isGoogleAccount
+                        ? 'Email được liên kết từ Google nên không thể thay đổi.'
+                        : 'Email đăng nhập không thể thay đổi.'
+                    }}
                   </div>
                 </div>
               </div>
@@ -830,10 +817,6 @@
           <!-- TAB 4: VÍ VOUCHER -->
           <div v-else-if="activeTab === 'vouchers'" class="card border-0 shadow-sm rounded-3 p-4">
             <h5 class="fw-bold text-dark mb-4">Ví voucher</h5>
-            <p class="small text-secondary">
-              Mã khả dụng là mã còn lượt và phù hợp hạng. Điều kiện tiền hàng được kiểm tra tại
-              checkout; mã có nhãn khóa dành cho hạng cao hơn.
-            </p>
             <div v-if="vouchers.length === 0" class="text-center py-4 text-secondary">
               <i class="bi bi-ticket-perforated fs-1 d-block mb-2 text-muted"></i>
               Hiện chưa có mã giảm giá nào đang áp dụng.
@@ -1011,9 +994,7 @@ const profileForm = reactive({
 })
 
 const editingPhone = ref(false)
-const editingEmail = ref(false)
 const phoneInputRef = ref(null)
-const emailInputRef = ref(null)
 const savingProfile = ref(false)
 const birthdayError = ref('')
 const birthdayFieldErrors = reactive({
@@ -1156,7 +1137,6 @@ function syncFormFromProfile(userObj) {
   profileForm.phone = userObj.phone || ''
   profileForm.email = userObj.email || ''
   editingPhone.value = !userObj.phone
-  editingEmail.value = !userObj.email
   loadExtraMeta(userObj.user_id)
 }
 
@@ -1204,11 +1184,6 @@ function switchTab(tab) {
 function enablePhoneEdit() {
   editingPhone.value = true
   nextTick(() => phoneInputRef.value?.focus())
-}
-
-function enableEmailEdit() {
-  editingEmail.value = true
-  nextTick(() => emailInputRef.value?.focus())
 }
 
 function clearBirthdayErrors() {
@@ -1315,14 +1290,12 @@ async function saveProfile() {
     const res = await userService.updateProfile({
       full_name: fullName,
       phone: profileForm.phone,
-      email: profileForm.email,
     })
     if (res.user) {
       profile.value = res.user
       authStore.updateUser(res.user)
       saveExtraMeta(res.user.user_id)
       editingPhone.value = false
-      editingEmail.value = false
     }
     showToast(res.message || 'Cập nhật hồ sơ thành công')
   } catch (err) {

@@ -82,22 +82,9 @@
 
       <!-- Quản lý đơn hàng -->
       <li v-if="authStore.hasPermission('orders.view')" class="nav-item mb-1">
-        <a class="nav-link text-dark d-flex justify-content-between align-items-center custom-nav-link" href="#" @click.prevent="openMenu.orders = !openMenu.orders">
-          <span><i class="bi bi-cart3 me-2"></i> Quản lý đơn hàng</span>
-          <i class="bi" :class="openMenu.orders ? 'bi-chevron-down' : 'bi-chevron-right'" style="font-size: 12px;"></i>
-        </a>
-        <ul class="nav flex-column ms-3 mt-1" v-show="openMenu.orders">
-          <li class="nav-item">
-            <router-link to="/admin/orders" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light">
-              <i class="bi bi-dash me-1"></i> {{ authStore.hasPermission('orders.manage') ? 'Đơn hàng' : 'Đơn hàng (Soạn hàng)' }}
-            </router-link>
-          </li>
-          <li v-if="authStore.hasPermission('orders.manage')" class="nav-item">
-            <router-link to="/admin/shipments" class="nav-link text-muted py-2 small" active-class="text-primary fw-bold bg-light">
-              <i class="bi bi-dash me-1"></i> Vận chuyển
-            </router-link>
-          </li>
-        </ul>
+        <router-link to="/admin/orders" class="nav-link text-dark custom-nav-link" active-class="active shadow-sm text-white">
+          <i class="bi bi-cart3 me-2"></i> {{ authStore.hasPermission('orders.manage') ? 'Quản lý đơn hàng' : 'Đơn hàng (Soạn hàng)' }}
+        </router-link>
       </li>
 
       <!-- Người dùng (tách riêng Khách hàng & Nhân viên) -->
@@ -235,7 +222,6 @@ const openMenu = reactive({
   promotions: false,
   books: false,
   inventory: false,
-  orders: false,
   users: false,
   settings: false
 })
@@ -244,7 +230,6 @@ watch(() => route.path, (newPath) => {
   if (newPath.startsWith('/admin/membership-tiers') || newPath.startsWith('/admin/flash-sales') || newPath.startsWith('/admin/vouchers')) openMenu.promotions = true
   if (newPath.startsWith('/admin/books') || ['/admin/categories', '/admin/authors', '/admin/publishers'].includes(newPath)) openMenu.books = true
   if (['/admin/inventory', '/admin/suppliers'].includes(newPath) || newPath.startsWith('/admin/stock-receipts')) openMenu.inventory = true
-  if (newPath.startsWith('/admin/orders') || newPath.startsWith('/admin/shipments')) openMenu.orders = true
   if (newPath.startsWith('/admin/users')) openMenu.users = true
   if (newPath.startsWith('/admin/site-config') || newPath.startsWith('/admin/category-config') || newPath.startsWith('/admin/chat-knowledge')) openMenu.settings = true
 }, { immediate: true })

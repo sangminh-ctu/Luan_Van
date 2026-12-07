@@ -239,37 +239,17 @@ exports.updateProfile = async (req, res) => {
             return res.status(400).json({ message: "Số điện thoại không hợp lệ (gồm 10 chữ số bắt đầu bằng 0 hoặc +84)" });
         }
 
-        if (isInternalRole(user.role)) {
-            if (typeof email === 'string' && incomingEmail !== user.email) {
-                return res.status(403).json({ message: "Email đăng nhập của tài khoản nội bộ là cố định và không thể tự thay đổi" });
-            }
-            user.full_name = full_name;
-            user.phone = phone || null;
-        } else if (user.auth_provider === 'google') {
-            if (typeof email === 'string' && incomingEmail !== user.email) {
-                return res.status(403).json({ message: "Email của tài khoản đăng nhập bằng Google là cố định và không thể tự thay đổi" });
-            }
-            user.full_name = full_name;
-            user.phone = phone || null;
-        } else {
-            if (!incomingEmail || !emailRegex.test(incomingEmail)) {
-                return res.status(400).json({ message: "Email không đúng định dạng" });
-            }
-            if (incomingEmail !== user.email) {
-                const existingEmail = await User.findOne({
-                    where: {
-                        email: incomingEmail,
-                        user_id: { [Op.ne]: userId }
-                    }
-                });
-                if (existingEmail) {
-                    return res.status(409).json({ message: "Email này đã được sử dụng bởi tài khoản khác" });
-                }
-            }
-            user.full_name = full_name;
-            user.phone = phone || null;
-            user.email = incomingEmail;
+        if (typeof email === 'string' && incomingEmail !== user.email) {
+            const msg = isInternalRole(user.role)
+                ? "Email đăng nhập của tài khoản nội bộ là cố định và không thể tự thay đổi"
+                : user.auth_provider === 'google'
+                    ? "Email của tài khoản đăng nhập bằng Google là cố định và không thể tự thay đổi"
+                    : "Email đăng nhập không thể thay đổi";
+            return res.status(403).json({ message: msg });
         }
+
+        user.full_name = full_name;
+        user.phone = phone || null;
 
         await user.save();
 
