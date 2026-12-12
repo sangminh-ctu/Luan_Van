@@ -330,6 +330,13 @@ class InventoryService {
      * Hủy phiếu (Chỉ cho phép khi phiếu còn ở trạng thái Pending)
      */
     async cancelReceipt(receiptId, reason, actor = null) {
+        const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+        if (!trimmedReason || trimmedReason.length > 500) {
+            const err = new Error('Vui lòng nhập lý do hủy phiếu (từ 1 đến 500 ký tự)');
+            err.status = 400;
+            throw err;
+        }
+
         const transaction = await sequelize.transaction();
         try {
             const receipt = await StockReceipt.findByPk(receiptId, {
@@ -357,9 +364,7 @@ class InventoryService {
                 }
             }
 
-            if (reason && reason.trim()) {
-                receipt.cancel_reason = reason.trim();
-            }
+            receipt.cancel_reason = trimmedReason;
 
             receipt.status = 'cancelled';
             if (actor?.user_id) {

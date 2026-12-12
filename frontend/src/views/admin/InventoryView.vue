@@ -64,7 +64,7 @@
                 type="text" 
                 class="form-control border-start-0 ps-0 shadow-none" 
                 v-model="filters.search" 
-                placeholder="Tìm theo tên sách hoặc mã ISBN..."
+                placeholder="Tìm theo tên sách hoặc mã sản phẩm..."
                 @keyup.enter="handleSearch"
               >
             </div>
@@ -100,7 +100,7 @@
           <thead class="table-light">
             <tr>
               <th scope="col" class="ps-4" style="width: 80px;">Ảnh</th>
-              <th scope="col" style="min-width: 280px;">Tên sách / ISBN</th>
+              <th scope="col" style="min-width: 280px;">Tên sách / Mã sản phẩm</th>
               <th scope="col">Thể loại</th>
               <th scope="col" class="text-center" style="width: 160px;">Tồn kho thực tế</th>
               <th scope="col" class="text-center" style="width: 150px;">Tình trạng</th>
@@ -138,8 +138,8 @@
                 </div>
                 <div class="text-muted small">
                   <span class="badge bg-light text-secondary border me-1">{{ book.cover_type || 'Bìa mềm' }}</span>
-                  <span v-if="book.isbn">ISBN: {{ book.isbn }}</span>
-                  <span v-else class="text-secondary opacity-50">Chưa có ISBN</span>
+                  <span v-if="book.isbn">Mã sản phẩm: {{ book.isbn }}</span>
+                  <span v-else class="text-secondary opacity-50">Chưa có mã sản phẩm</span>
                 </div>
               </td>
 

@@ -26,7 +26,7 @@
             <div class="card-header bg-white border-bottom-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center">
               <div>
                 <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-box-seam me-2"></i>Danh sách sách trong phiếu <span class="text-danger">*</span></h5>
-                <small class="text-muted" style="font-size: 11px;">Gõ tên sách hoặc mã ISBN để tìm kiếm và chọn nhanh</small>
+                <small class="text-muted" style="font-size: 11px;">Gõ tên sách hoặc mã sản phẩm để tìm kiếm và chọn nhanh</small>
               </div>
               <button type="button" class="btn btn-sm btn-outline-primary" @click="addBookRow">
                 <i class="bi bi-plus me-1"></i>Thêm dòng
@@ -54,7 +54,7 @@
                         type="text" 
                         class="form-control border-start-0 shadow-none bg-white" 
                         v-model="item.searchKeyword"
-                        placeholder="Tìm tên hoặc ISBN..."
+                        placeholder="Tìm tên hoặc mã sản phẩm..."
                         @focus="item.showDropdown = true"
                         @input="item.showDropdown = true"
                       >
@@ -83,7 +83,7 @@
                       >
                         <div class="fw-bold text-dark text-truncate">{{ b.title }}</div>
                         <div class="d-flex justify-content-between small text-muted" style="font-size: 11px;">
-                          <span>ISBN: {{ b.isbn || 'Không có' }}</span>
+                          <span>Mã sản phẩm: {{ b.isbn || 'Không có' }}</span>
                           <span class="fw-bold text-primary">Tồn: {{ b.inventory?.stock_quantity || 0 }} cuốn</span>
                         </div>
                       </div>

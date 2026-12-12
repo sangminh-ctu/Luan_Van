@@ -96,12 +96,12 @@
               <p class="question">{{ turn.message }}</p>
             </div>
 
-            <div v-if="turn.reply || turn.books?.length" class="bot-row">
+            <div v-if="turn.reply || turn.books?.length || turn.vouchers?.length" class="bot-row">
               <img :src="chatImage" alt="" class="msg-avatar" />
               <div class="bot-group">
                 <div v-if="turn.reply" class="bot-bubble">
                   <span v-if="turn.replySource === 'fallback'" class="fallback-tag">
-                    Tra cứu danh mục tự động
+                    {{ turn.intent === 'policy_question' ? 'Trích từ tài liệu chính sách' : 'Tra cứu danh mục tự động' }}
                   </span>
                   <div class="chat-reply-text" v-html="renderSafeMarkdown(turn.reply)"></div>
                 </div>
@@ -154,6 +154,37 @@
                     </div>
                   </li>
                 </ul>
+                <ul v-if="turn.vouchers?.length" class="voucher-list" aria-label="Danh sách mã giảm giá">
+                  <li v-for="voucher in turn.vouchers" :key="voucher.id || voucher.code" class="voucher-card">
+                    <div class="voucher-card-top">
+                      <span class="voucher-code">
+                        <i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i>
+                        <strong>{{ voucher.code }}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        class="voucher-copy-btn"
+                        :class="{ 'is-copied': copiedVoucherCode === voucher.code }"
+                        @click="copyVoucherCode(voucher.code)"
+                      >
+                        <i
+                          class="bi"
+                          :class="copiedVoucherCode === voucher.code ? 'bi-check2' : 'bi-clipboard'"
+                          aria-hidden="true"
+                        ></i>
+                        <span>{{ copiedVoucherCode === voucher.code ? 'Đã chép' : 'Sao chép' }}</span>
+                      </button>
+                    </div>
+                    <div class="voucher-discount">{{ formatVoucherDiscount(voucher) }}</div>
+                    <div class="voucher-meta">
+                      <span v-if="voucher.minOrderValue > 0">Đơn từ {{ currency.format(voucher.minOrderValue) }}</span>
+                      <span v-else>Không yêu cầu đơn tối thiểu</span>
+                      <span v-if="formatVoucherDate(voucher.endDate)">HSD: {{ formatVoucherDate(voucher.endDate) }}</span>
+                      <span v-if="typeof voucher.userRemainingUses === 'number'">Còn {{ voucher.userRemainingUses }} lượt</span>
+                      <span v-if="voucher.minTierName" class="voucher-tier-tag">{{ voucher.minTierName }}</span>
+                    </div>
+                  </li>
+                </ul>
                 <div
                   v-if="index === turns.length - 1 && turn.suggestions?.length"
                   class="quick-prompts"
@@ -180,7 +211,7 @@
               <span class="typing-dots" aria-hidden="true">
                 <span></span><span></span><span></span>
               </span>
-              <span>Đang tìm sách…</span>
+              <span>Đang suy nghĩ…</span>
             </p>
           </div>
 
@@ -353,6 +384,45 @@ const transcript = ref(null)
 const liveTranscript = ref(null)
 const { draft, busy, error, turns, send, resetChat, askSuggestion } = useBookChat(scrollToLatest)
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const copiedVoucherCode = ref('')
+let copyResetTimer = null
+
+function formatVoucherDiscount(voucher) {
+  if (voucher.discountType === 'percent') {
+    const cap = voucher.maxDiscountAmount ? ` (tối đa ${currency.format(voucher.maxDiscountAmount)})` : ''
+    return `Giảm ${voucher.discountValue}%${cap}`
+  }
+  return `Giảm ${currency.format(voucher.discountValue)}`
+}
+
+function formatVoucherDate(iso) {
+  if (!iso || typeof iso !== 'string') return ''
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : ''
+}
+
+async function copyVoucherCode(code) {
+  if (!code) return
+  try {
+    await navigator.clipboard.writeText(code)
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = code
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+  }
+  copiedVoucherCode.value = code
+  if (copyResetTimer) clearTimeout(copyResetTimer)
+  copyResetTimer = setTimeout(() => {
+    copiedVoucherCode.value = ''
+    copyResetTimer = null
+  }, 2000)
+}
 
 // State cho chế độ Tư vấn nhân viên
 const liveConversation = ref(null)
@@ -556,6 +626,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   liveFetchController?.abort()
+  if (copyResetTimer) clearTimeout(copyResetTimer)
 })
 </script>
 
@@ -1373,6 +1444,91 @@ onBeforeUnmount(() => {
   color: #6b7280;
   font-size: 0.84rem;
   padding: 2rem 0.5rem;
+}
+
+/* Voucher cards */
+.voucher-list {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.voucher-card {
+  background: #ffffff;
+  border: 1px solid #f3d0d2;
+  border-left: 3px solid #c92127;
+  border-radius: 0.7rem;
+  padding: 0.6rem 0.72rem;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.voucher-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.voucher-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #b91c1c;
+  font-size: 0.84rem;
+  letter-spacing: 0.02em;
+}
+
+.voucher-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid #e5b7b9;
+  background: #fff5f5;
+  color: #b91c1c;
+  border-radius: 999px;
+  padding: 0.18rem 0.58rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.voucher-copy-btn:hover {
+  background: #c92127;
+  border-color: #c92127;
+  color: #ffffff;
+}
+
+.voucher-copy-btn.is-copied {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.voucher-discount {
+  margin-top: 0.26rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.voucher-meta {
+  margin-top: 0.24rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.55rem;
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
+.voucher-tier-tag {
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 999px;
+  padding: 0.02rem 0.42rem;
+  font-weight: 600;
 }
 
 /* Panel transition */

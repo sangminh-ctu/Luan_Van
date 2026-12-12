@@ -105,7 +105,7 @@ class BookService {
             distinct: true,
             limit,
             offset,
-            order: [['created_at', 'DESC']]
+            order: [['created_at', 'DESC'], ['book_id', 'DESC']]
         });
 
         return {

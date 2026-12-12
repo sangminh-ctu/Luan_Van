@@ -271,13 +271,13 @@
           <button class="btn-close" aria-label="Đóng" @click="closePicker"></button>
         </div>
         <form class="d-flex gap-2 mb-3" @submit.prevent="searchBooks(1)">
-          <label for="book-search" class="visually-hidden">Tên sách hoặc ISBN</label
+          <label for="book-search" class="visually-hidden">Tên sách hoặc mã sản phẩm</label
           ><input
             id="book-search"
             ref="searchInput"
             v-model="search"
             class="form-control"
-            placeholder="Tìm theo tên sách hoặc ISBN"
+            placeholder="Tìm theo tên sách hoặc mã sản phẩm"
           /><button class="btn btn-primary" :disabled="searchLoading">Tìm</button>
         </form>
         <p v-if="pickerError" class="alert alert-danger" role="alert">{{ pickerError }}</p>

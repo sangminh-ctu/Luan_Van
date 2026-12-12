@@ -25,11 +25,11 @@ function validateBookPayload(body, { isUpdate = false } = {}) {
 
     if (checkRequired(isbn)) {
         if (isBlank(isbn)) {
-            errors.push('Mã ISBN không được để trống.');
+            errors.push('Mã sản phẩm không được để trống.');
         } else {
             const cleanIsbn = String(isbn).replace(/[-\s]/g, '');
-            if (!/^\d{10}$|^\d{13}$/.test(cleanIsbn)) {
-                errors.push('Mã ISBN không hợp lệ (phải gồm đúng 10 hoặc 13 chữ số).');
+            if (!/^\d{1,13}$/.test(cleanIsbn)) {
+                errors.push('Mã sản phẩm không hợp lệ (chỉ gồm chữ số, tối đa 13 chữ số).');
             }
         }
     }
@@ -189,7 +189,7 @@ exports.createBook = async (req, res) => {
         if (error.status === 400) return res.status(400).json({ message: error.message });
         // Bắt lỗi trùng lặp ISBN hoặc lỗi khóa ngoại
         if (error.name === 'SequelizeUniqueConstraintError') {
-            return res.status(409).json({ message: 'Mã ISBN đã tồn tại trong hệ thống' });
+            return res.status(409).json({ message: 'Mã sản phẩm đã tồn tại trong hệ thống' });
         }
         if (error.name === 'SequelizeForeignKeyConstraintError') {
             return res.status(400).json({ message: 'Thể loại, Nhà xuất bản hoặc Nhà cung cấp không tồn tại' });
@@ -217,7 +217,7 @@ exports.updateBook = async (req, res) => {
         if (error.status === 404) return res.status(404).json({ message: error.message });
         if (error.status === 400) return res.status(400).json({ message: error.message });
         if (error.name === 'SequelizeUniqueConstraintError') {
-            return res.status(409).json({ message: 'Mã ISBN đã tồn tại trong hệ thống' });
+            return res.status(409).json({ message: 'Mã sản phẩm đã tồn tại trong hệ thống' });
         }
         if (error.name === 'SequelizeForeignKeyConstraintError') {
             return res.status(400).json({ message: 'Thể loại, Nhà xuất bản hoặc Nhà cung cấp không tồn tại' });

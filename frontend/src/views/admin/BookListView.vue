@@ -7,7 +7,7 @@
         <p class="text-muted small mb-0">
           {{ canManageBooks
             ? 'Quản lý danh mục sách, giá bán, tồn kho và trạng thái kinh doanh'
-            : 'Kiểm tra thông tin sách, mã ISBN và số lượng tồn kho thực tế' }}
+            : 'Kiểm tra thông tin sách, mã sản phẩm và số lượng tồn kho thực tế' }}
         </p>
       </div>
       <router-link v-if="canManageBooks" to="/admin/books/create" class="btn btn-primary shadow-sm">
@@ -32,7 +32,7 @@
                 type="text" 
                 class="form-control border-start-0 ps-0 shadow-none" 
                 v-model="filters.search" 
-                placeholder="Tìm theo tên sách hoặc mã ISBN..."
+                placeholder="Tìm theo tên sách hoặc mã sản phẩm..."
                 @keyup.enter="handleSearch"
               >
             </div>
@@ -67,10 +67,10 @@
           <thead class="table-light">
             <tr>
               <th scope="col" class="ps-4" style="width: 80px;">Ảnh</th>
-              <th scope="col" style="min-width: 260px;">Tên sách / ISBN</th>
-              <th scope="col">Thể loại</th>
-              <th scope="col">Tác giả</th>
-              <th scope="col">Giá bán</th>
+              <th scope="col" style="min-width: 260px;">Tên sách / Mã sản phẩm</th>
+              <th scope="col" style="min-width: 140px;">Thể loại</th>
+              <th scope="col" style="min-width: 140px;">Tác giả</th>
+              <th scope="col" class="text-nowrap" style="min-width: 150px;">Giá bán</th>
               <th scope="col" class="text-center">Tồn kho</th>
               <th scope="col" class="text-center">Hiển thị</th>
               <th v-if="canManageBooks" scope="col" class="text-end pe-4" style="width: 140px;">Thao tác</th>
@@ -106,8 +106,8 @@
                 </div>
                 <div class="text-muted small">
                   <span class="badge bg-light text-secondary border me-1">{{ book.cover_type || 'Bìa mềm' }}</span>
-                  <span v-if="book.isbn">ISBN: {{ book.isbn }}</span>
-                  <span v-else class="text-secondary opacity-50">Chưa có ISBN</span>
+                  <span v-if="book.isbn">Mã sản phẩm: {{ book.isbn }}</span>
+                  <span v-else class="text-secondary opacity-50">Chưa có mã sản phẩm</span>
                 </div>
                 <div v-if="book.tags && book.tags.length" class="d-flex flex-wrap gap-1 mt-1">
                   <span
@@ -122,26 +122,30 @@
 
               <!-- Thể loại -->
               <td>
-                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+                <span
+                  class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-truncate d-inline-block align-middle"
+                  style="max-width: 170px;"
+                  :title="book.category?.category_name || 'Chưa phân loại'"
+                >
                   {{ book.category?.category_name || 'Chưa phân loại' }}
                 </span>
               </td>
 
               <!-- Tác giả -->
               <td>
-                <div class="small text-truncate" style="max-width: 180px;">
+                <div class="small text-truncate" style="max-width: 160px;" :title="formatAuthors(book.book_authors)">
                   {{ formatAuthors(book.book_authors) }}
                 </div>
               </td>
 
               <!-- Giá bán & Khuyến mãi -->
-              <td>
+              <td class="text-nowrap">
                 <div class="fw-bold text-danger">
                   {{ formatCurrency(book.current_price || (book.price * (1 - book.discount_percent/100))) }}
                 </div>
-                <div v-if="book.discount_percent > 0" class="text-muted small text-decoration-line-through">
-                  {{ formatCurrency(book.price) }} 
-                  <span class="badge bg-danger ms-1">-{{ Math.round(book.discount_percent) }}%</span>
+                <div v-if="book.discount_percent > 0" class="d-inline-flex align-items-center gap-1 mt-1">
+                  <span class="text-muted small text-decoration-line-through">{{ formatCurrency(book.price) }}</span>
+                  <span class="badge bg-danger">-{{ Math.round(book.discount_percent) }}%</span>
                 </div>
               </td>
 
@@ -173,10 +177,14 @@
 
               <!-- Thao tác Sửa / Xóa -->
               <td v-if="canManageBooks" class="text-end pe-4">
-                <router-link :to="`/admin/books/${book.book_id}/edit`" class="btn btn-sm btn-outline-primary me-2" title="Chỉnh sửa">
+                <router-link
+                  :to="{ path: `/admin/books/${book.book_id}/edit`, query: buildListQuery() }"
+                  class="btn btn-sm btn-outline-primary me-2"
+                  title="Chỉnh sửa"
+                >
                   <i class="bi bi-pencil-square"></i>
                 </router-link>
-                <button class="btn btn-sm btn-outline-danger" @click="deleteBook(book.book_id)" title="Xóa sách">
+                <button class="btn btn-sm btn-outline-danger" @click="openDeleteModal(book)" title="Xóa sách">
                   <i class="bi bi-trash"></i>
                 </button>
               </td>
@@ -197,21 +205,75 @@
         />
       </div>
     </div>
+
+    <!-- Modal xác nhận xóa sách -->
+    <div
+      v-if="bookToDelete"
+      class="modal fade show d-block delete-confirm-backdrop"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      @click.self="closeDeleteModal"
+    >
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-body p-4 text-center">
+            <div class="delete-icon-circle mx-auto mb-3">
+              <i class="bi bi-exclamation-triangle-fill fs-3 text-danger"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Xác nhận xóa sách</h5>
+            <p class="text-secondary mb-2">
+              Bạn có chắc chắn muốn xóa cuốn sách
+              <strong class="text-dark">“{{ bookToDelete.title }}”</strong>?
+            </p>
+            <div class="alert alert-warning border-0 bg-warning-subtle text-warning-emphasis small text-start py-2 px-3 mb-4 rounded-3">
+              <i class="bi bi-info-circle-fill me-1"></i>
+              Lưu ý: Sách đã phát sinh đơn hàng hoặc phiếu nhập xuất sẽ không thể xóa vĩnh viễn.
+            </div>
+            <div class="d-flex justify-content-center gap-2">
+              <button
+                type="button"
+                class="btn btn-light border px-4 fw-semibold"
+                :disabled="isDeleting"
+                @click="closeDeleteModal"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger px-4 fw-semibold"
+                :disabled="isDeleting"
+                @click="confirmDeleteBook"
+              >
+                <span v-if="isDeleting" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                <i v-else class="bi bi-trash me-1"></i>
+                {{ isDeleting ? 'Đang xóa...' : 'Xóa sách' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { bookService, categoryService } from '@/services/adminService'
 import { useAuthStore } from '@/stores/authStore'
 import BasePagination from '@/components/common/BasePagination.vue'
 
+const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const canManageBooks = computed(() => authStore.hasPermission('books.manage'))
 
 const books = ref([])
 const categories = ref([])
 const isLoading = ref(false)
+const bookToDelete = ref(null)
+const isDeleting = ref(false)
 const alertMsg = ref('')
 const alertType = ref('info')
 
@@ -221,12 +283,25 @@ const showAlert = (msg, type = 'info') => {
 }
 
 const filters = reactive({
-  search: '',
-  category_id: '',
-  is_active: 'true',
-  page: 1,
+  search: typeof route.query.search === 'string' ? route.query.search : '',
+  category_id: typeof route.query.category_id === 'string' ? route.query.category_id : '',
+  is_active: route.query.is_active !== undefined ? String(route.query.is_active) : 'true',
+  page: Math.max(1, parseInt(route.query.page, 10) || 1),
   limit: 15
 })
+
+const buildListQuery = () => {
+  const query = {}
+  if (filters.page > 1) query.page = String(filters.page)
+  if (filters.search) query.search = filters.search
+  if (filters.category_id) query.category_id = String(filters.category_id)
+  if (filters.is_active !== 'true') query.is_active = filters.is_active
+  return query
+}
+
+const syncQueryToUrl = () => {
+  router.replace({ query: buildListQuery() })
+}
 
 const pagination = reactive({
   total: 0,
@@ -260,6 +335,7 @@ const fetchBooks = async () => {
 
 const handleSearch = () => {
   filters.page = 1
+  syncQueryToUrl()
   fetchBooks()
 }
 
@@ -268,11 +344,13 @@ const resetFilter = () => {
   filters.category_id = ''
   filters.is_active = ''
   filters.page = 1
+  syncQueryToUrl()
   fetchBooks()
 }
 
 const changePage = (newPage) => {
   filters.page = newPage
+  syncQueryToUrl()
   fetchBooks()
 }
 
@@ -290,15 +368,31 @@ const toggleStatus = async (book) => {
   }
 }
 
+// Mở / Đóng modal xác nhận xóa sách
+const openDeleteModal = (book) => {
+  bookToDelete.value = book
+}
+
+const closeDeleteModal = () => {
+  if (isDeleting.value) return
+  bookToDelete.value = null
+}
+
 // Xóa sách vĩnh viễn
-const deleteBook = async (id) => {
-  if (!confirm('Bạn có chắc chắn muốn xóa cuốn sách này? Lưu ý: Nếu sách đã có đơn hàng hoặc phiếu nhập xuất, bạn sẽ không thể xóa.')) return
+const confirmDeleteBook = async () => {
+  if (!bookToDelete.value || isDeleting.value) return
+  const target = bookToDelete.value
   try {
-    await bookService.delete(id)
-    showAlert('Đã xóa sách thành công!', 'success')
+    isDeleting.value = true
+    await bookService.delete(target.book_id)
+    bookToDelete.value = null
+    showAlert(`Đã xóa sách "${target.title}" thành công!`, 'success')
     await fetchBooks()
   } catch (error) {
+    bookToDelete.value = null
     showAlert(error.response?.data?.message || 'Lỗi xóa sách: ' + error.message, 'error')
+  } finally {
+    isDeleting.value = false
   }
 }
 
@@ -343,5 +437,18 @@ onMounted(() => {
 <style scoped>
 .cursor-pointer {
   cursor: pointer;
+}
+.delete-confirm-backdrop {
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.delete-icon-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: #fee2e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>

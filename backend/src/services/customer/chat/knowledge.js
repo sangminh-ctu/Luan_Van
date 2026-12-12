@@ -4,6 +4,7 @@ const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const { sequelize } = require('../../../config/database');
 const { normalize } = require('./fallback-parser');
+const { isVoucherLookupQuestion } = require('./voucher');
 const { generateJson, settings } = require('./ai/client');
 const { templates } = require('./answer');
 
@@ -344,6 +345,10 @@ async function answerPolicy(message, loadDocuments, timeout = settings().timeout
 
 function isPolicyQuestion(text) {
     const q = normalize(text);
+    // Tránh nhầm câu hỏi tra cứu voucher hiện hành thành câu hỏi chính sách
+    if (isVoucherLookupQuestion(q)) {
+        return false;
+    }
     // Tránh nhầm câu hỏi tìm sách giảm giá ("sách nào đang giảm giá") thành câu hỏi chính sách
     if (/\b(sach|cuon|truyen)\b.*\b(giam gia|flash sale|khuyen mai)\b/.test(q) && !/\b(voucher|ma giam gia|nhieu lan|ap dung|dieu kien|quy dinh)\b/.test(q)) {
         return false;

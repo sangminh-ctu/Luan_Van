@@ -139,7 +139,7 @@
                       </div>
 
                       <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
-                        <span>ISBN: <strong class="text-dark fw-medium">{{ item.book.isbn || '—' }}</strong></span>
+                        <span>Mã sản phẩm: <strong class="text-dark fw-medium">{{ item.book.isbn || '—' }}</strong></span>
                         <span class="text-muted">·</span>
                         <span>Giá bìa: <strong class="text-dark">{{ money(item.book.price) }}</strong></span>
                         <span class="text-muted">·</span>
@@ -444,7 +444,7 @@
                 ref="searchInput"
                 v-model="search"
                 class="form-control"
-                placeholder="Tên sách hoặc ISBN"
+                placeholder="Tên sách hoặc mã sản phẩm"
                 aria-label="Tìm sách"
               /><button class="btn btn-primary" :disabled="searching">Tìm kiếm</button>
             </form>

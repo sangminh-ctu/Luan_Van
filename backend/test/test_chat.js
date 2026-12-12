@@ -750,3 +750,136 @@ test('Gõ tên sách chữ thường/không dấu vẫn tìm đúng và không l
         assert.match(result.reply, /^“Hiểu Về Trái Tim” của tác giả Minh Niệm/);
     });
 });
+
+test('Tra cứu voucher thực tế theo Phương án 1 (ẩn mã hạng cao hơn, tách bạch với chính sách)', async t => {
+    delete process.env.GEMINI_API_KEY;
+    const { isVoucherLookupQuestion } = require('../src/services/customer/chat/voucher');
+    const { isPolicyQuestion } = require('../src/services/customer/chat/knowledge');
+    const { createController } = require('../src/services/customer/chat/routes');
+
+    const sampleVouchers = [
+        {
+            voucher_id: 1, code: 'ALL10', discount_type: 'percent', discount_value: 10,
+            max_discount_amount: 30000, min_order_value: 100000, end_date: '2026-12-31T23:59:59',
+            min_tier_id: null, min_tier_name: null, user_remaining_uses: 2, eligible: true, access_status: 'available',
+        },
+        {
+            voucher_id: 2, code: 'SILVER30', discount_type: 'fixed', discount_value: 30000,
+            max_discount_amount: null, min_order_value: 250000, end_date: '2026-12-25T23:59:59',
+            min_tier_id: 2, min_tier_name: 'Hạng Bạc', user_remaining_uses: 1, eligible: true, access_status: 'available',
+        },
+        {
+            voucher_id: 3, code: 'GOLD50', discount_type: 'fixed', discount_value: 50000,
+            max_discount_amount: null, min_order_value: 200000, end_date: '2026-12-31T23:59:59',
+            min_tier_id: 3, min_tier_name: 'Hạng Vàng', user_remaining_uses: 1, eligible: false, access_status: 'tier_locked',
+        },
+    ];
+
+    const mockLoadVouchers = async userId => {
+        if (!userId) {
+            return {
+                membership: null,
+                vouchers: sampleVouchers.filter(v => v.min_tier_id === null).map(v => ({ ...v, user_remaining_uses: null })),
+            };
+        }
+        return {
+            membership: { current_tier: { tier_name: 'Hạng Bạc', level: 2 } },
+            vouchers: sampleVouchers,
+        };
+    };
+
+    const policyDocs = async () => [{
+        id: 1, name: 'faq.md', version: 1, active: true,
+        content: '## Chính sách voucher\n- Mỗi đơn hàng chỉ áp dụng một mã giảm giá.\n- Khi hủy đơn, lượt dùng voucher được hoàn lại.',
+    }];
+
+    await t.test('Phân biệt câu hỏi tra cứu voucher và câu hỏi chính sách voucher', () => {
+        assert.equal(isVoucherLookupQuestion('có voucher nào đang sử dụng được không'), true);
+        assert.equal(isVoucherLookupQuestion('đơn 200k dùng mã giảm giá nào'), true);
+        assert.equal(isPolicyQuestion('có voucher nào đang sử dụng được không'), false);
+
+        assert.equal(isVoucherLookupQuestion('chính sách voucher như thế nào'), false);
+        assert.equal(isVoucherLookupQuestion('hủy đơn có hoàn voucher không'), false);
+        assert.equal(isPolicyQuestion('chính sách voucher như thế nào'), true);
+        assert.equal(isPolicyQuestion('hủy đơn có hoàn voucher không'), true);
+    });
+
+    await t.test('Khách chưa đăng nhập chỉ thấy mã công khai và có gợi ý đăng nhập', async () => {
+        const result = await recommend('có voucher nào đang sử dụng được không', {}, {
+            loadDocuments: policyDocs,
+            loadVouchers: mockLoadVouchers,
+            userId: null,
+        });
+        assert.equal(result.intent, 'voucher_lookup');
+        assert.deepEqual(result.vouchers.map(v => v.code), ['ALL10']);
+        assert.doesNotMatch(result.reply, /SILVER30|GOLD50/);
+        assert.match(result.reply, /đăng nhập/i);
+    });
+
+    await t.test('Thành viên hạng Bạc chỉ thấy mã đủ điều kiện, ẩn hoàn toàn mã hạng Vàng', async () => {
+        const result = await recommend('có voucher nào đang sử dụng được không', {}, {
+            loadDocuments: policyDocs,
+            loadVouchers: mockLoadVouchers,
+            userId: 42,
+        });
+        assert.equal(result.intent, 'voucher_lookup');
+        assert.deepEqual(result.vouchers.map(v => v.code), ['ALL10', 'SILVER30']);
+        assert.doesNotMatch(result.reply, /GOLD50/);
+        assert.match(result.reply, /Hạng Bạc/);
+    });
+
+    await t.test('Lọc voucher theo giá trị đơn hàng khách nêu trong câu hỏi', async () => {
+        const result = await recommend('đơn 150k có mã giảm giá nào không', {}, {
+            loadDocuments: policyDocs,
+            loadVouchers: mockLoadVouchers,
+            userId: 42,
+        });
+        assert.equal(result.intent, 'voucher_lookup');
+        assert.deepEqual(result.vouchers.map(v => v.code), ['ALL10']);
+
+        const tooSmall = await recommend('đơn 50k dùng voucher nào', {}, {
+            loadDocuments: policyDocs,
+            loadVouchers: mockLoadVouchers,
+            userId: 42,
+        });
+        assert.equal(tooSmall.intent, 'voucher_lookup');
+        assert.deepEqual(tooSmall.vouchers, []);
+        assert.match(tooSmall.reply, /100\.000đ/);
+    });
+
+    await t.test('Hỏi chính sách voucher vẫn đi vào luồng policy_question', async () => {
+        const result = await recommend('hủy đơn có hoàn voucher không', {}, {
+            loadDocuments: policyDocs,
+            loadVouchers: mockLoadVouchers,
+            userId: 42,
+        });
+        assert.equal(result.intent, 'policy_question');
+        assert.match(result.reply, /Chính sách voucher/);
+    });
+
+    await t.test('Controller truyền userId vào answer và serialize mảng vouchers', async () => {
+        let capturedMeta;
+        const controller = createController(async (text, previous, meta) => {
+            capturedMeta = meta;
+            return recommend(text, previous, {
+                loadDocuments: policyDocs,
+                loadVouchers: mockLoadVouchers,
+                userId: meta.userId,
+            });
+        });
+        let payload;
+        const res = {
+            set() { return this; },
+            status() { return this; },
+            json(data) { payload = data; return this; },
+        };
+        await controller.message(
+            { body: { message: 'có voucher nào đang sử dụng được không' }, user: { user_id: 42 } },
+            res,
+            err => { throw err; },
+        );
+        assert.equal(capturedMeta.userId, 42);
+        assert.equal(payload.intent, 'voucher_lookup');
+        assert.deepEqual(payload.vouchers.map(v => v.code), ['ALL10', 'SILVER30']);
+    });
+});

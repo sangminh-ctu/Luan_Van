@@ -193,10 +193,18 @@
           @submit.prevent="save"
           @focusout="touchField"
         >
-          <div class="modal-header">
-            <h5 id="voucher-form-title" class="modal-title fw-bold">
-              {{ editId ? 'Cập nhật mã giảm giá' : 'Thêm mã giảm giá' }}
-            </h5>
+          <div class="modal-header border-bottom px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="voucher-modal-icon">
+                <i class="bi bi-ticket-perforated"></i>
+              </span>
+              <div>
+                <h5 id="voucher-form-title" class="modal-title fw-bold mb-0">
+                  {{ editId ? 'Cập nhật mã giảm giá' : 'Thêm mã giảm giá mới' }}
+                </h5>
+                <div class="text-muted small">Thiết lập thông tin ưu đãi, điều kiện và thời hạn áp dụng</div>
+              </div>
+            </div>
             <button
               type="button"
               class="btn-close"
@@ -205,308 +213,382 @@
               @click="closeForm"
             ></button>
           </div>
-          <div class="modal-body">
-            <div v-if="formError" class="alert alert-danger" role="alert" tabindex="-1">
+          <div class="modal-body px-4 py-3">
+            <div v-if="formError" class="alert alert-danger py-2 px-3 small mb-3" role="alert" tabindex="-1">
               {{ formError }}
             </div>
-            <div v-if="historyLocked" class="alert alert-info small">
-              Mã đã có lịch sử sử dụng. Bạn có thể tắt mã, gia hạn thời gian hoặc tăng giới hạn lượt
-              dùng.
+            <div v-if="historyLocked" class="alert alert-info py-2 px-3 small mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              Mã đã có lịch sử sử dụng. Bạn chỉ có thể tắt mã, gia hạn thời gian hoặc tăng giới hạn lượt dùng.
             </div>
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label for="code" class="form-label"
-                  >Mã giảm giá <span class="text-danger">*</span></label
-                ><input
-                  id="code"
-                  v-model="form.code"
-                  v-bind="fieldProps('code')"
-                  class="form-control text-uppercase"
-                  required
-                  maxlength="50"
-                  pattern="[A-Za-z0-9_\-]{1,50}"
-                  :disabled="historyLocked || saving"
-                />
-                <div
-                  v-if="fieldError('code')"
-                  id="code-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('code') }}
-                </div>
-                <div class="form-text">
-                  Chữ không dấu, số, dấu - hoặc _. Tự chuyển thành chữ hoa.
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label for="discount-type" class="form-label">Loại giảm giá</label
-                ><select
-                  id="discount-type"
-                  v-model="form.discount_type"
-                  v-bind="fieldProps('discount_type')"
-                  class="form-select"
-                  :disabled="historyLocked || saving"
-                  @change="form.max_discount_amount = null"
-                >
-                  <option value="percent">Giảm theo phần trăm</option>
-                  <option value="fixed_amount">Giảm số tiền</option>
-                </select>
-                <div
-                  v-if="fieldError('discount_type')"
-                  id="discount-type-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('discount_type') }}
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label for="discount-value" class="form-label"
-                  >Giá trị giảm ({{ form.discount_type === 'percent' ? '%' : 'đ' }})
-                  <span class="text-danger">*</span></label
-                ><input
-                  id="discount-value"
-                  v-model="form.discount_value"
-                  v-bind="fieldProps('discount_value')"
-                  type="number"
-                  min="0.01"
-                  :max="form.discount_type === 'percent' ? 100 : Number(form.min_order_value) || 0"
-                  step="0.01"
-                  class="form-control"
-                  required
-                  :disabled="historyLocked || saving"
-                />
-                <div
-                  v-if="fieldError('discount_value')"
-                  id="discount-value-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('discount_value') }}
-                </div>
-                <div v-if="form.discount_type === 'fixed_amount'" class="form-text">
-                  Số tiền giảm không được vượt đơn tối thiểu; nhập đơn tối thiểu trước.
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label for="min-order" class="form-label">Đơn tối thiểu (đ)</label
-                ><input
-                  id="min-order"
-                  v-model="form.min_order_value"
-                  v-bind="fieldProps('min_order_value')"
-                  type="number"
-                  min="0"
-                  max="9999999999.99"
-                  step="0.01"
-                  class="form-control"
-                  required
-                  :disabled="historyLocked || saving"
-                />
-                <div
-                  v-if="fieldError('min_order_value')"
-                  id="min-order-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('min_order_value') }}
-                </div>
-              </div>
-              <div v-if="form.discount_type === 'percent'" class="col-md-6">
-                <label for="max-discount" class="form-label">Giảm tối đa (đ)</label
-                ><input
-                  id="max-discount"
-                  v-model="form.max_discount_amount"
-                  v-bind="fieldProps('max_discount_amount')"
-                  type="number"
-                  min="0.01"
-                  :max="Number(form.min_order_value) || 0"
-                  step="0.01"
-                  class="form-control"
-                  :disabled="historyLocked || saving"
-                  placeholder="Để trống nếu không giới hạn"
-                />
-                <div
-                  v-if="fieldError('max_discount_amount')"
-                  id="max-discount-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('max_discount_amount') }}
-                </div>
-                <div class="form-text">Không được vượt đơn tối thiểu.</div>
-              </div>
-              <div class="col-md-6">
-                <label for="usage-limit" class="form-label">Giới hạn lượt dùng</label
-                ><input
-                  id="usage-limit"
-                  v-model="form.usage_limit"
-                  v-bind="fieldProps('usage_limit')"
-                  type="number"
-                  :min="minimumLimit"
-                  max="2147483647"
-                  step="1"
-                  class="form-control"
-                  :disabled="saving || (historyLocked && originalLimit === null)"
-                  placeholder="Để trống nếu không giới hạn"
-                />
-                <div
-                  v-if="fieldError('usage_limit')"
-                  id="usage-limit-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('usage_limit') }}
-                </div>
-                <div v-if="editId" class="form-text">Đã dùng: {{ usedCount }} lượt.</div>
-              </div>
-              <div class="col-md-6">
-                <label for="per-user-limit" class="form-label"
-                  >Lượt dùng mỗi tài khoản <span class="text-danger">*</span></label
-                >
-                <input
-                  id="per-user-limit"
-                  v-model="form.per_user_limit"
-                  v-bind="fieldProps('per_user_limit')"
-                  type="number"
-                  :min="historyLocked ? originalPerUserLimit : 1"
-                  max="2147483647"
-                  step="1"
-                  required
-                  class="form-control"
-                  :disabled="saving"
-                />
-                <div
-                  v-if="fieldError('per_user_limit')"
-                  id="per-user-limit-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('per_user_limit') }}
-                </div>
-                <div class="form-text">
-                  Mặc định 1 lần mỗi tài khoản. Đơn bị hủy sẽ được hoàn lượt.
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label for="min-tier" class="form-label">Hạng tối thiểu được sử dụng</label>
-                <select
-                  id="min-tier"
-                  v-model="form.min_tier_id"
-                  class="form-select"
-                  v-bind="fieldProps('min_tier_id')"
-                  :disabled="historyLocked || saving"
-                >
-                  <option :value="null">Tất cả thành viên</option>
-                  <option v-for="tier in membershipTiers" :key="tier.tier_id" :value="tier.tier_id">
-                    {{ tier.tier_name }} trở lên
-                  </option>
-                </select>
-                <div
-                  v-if="fieldError('min_tier_id')"
-                  id="min-tier-error"
-                  class="invalid-feedback d-block"
-                >
-                  {{ fieldError('min_tier_id') }}
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label for="start-date" class="form-label"
-                  >Bắt đầu <span class="text-danger">*</span></label
-                ><input
-                  id="start-date"
-                  v-model="form.start_date"
-                  v-bind="fieldProps('start_date')"
-                  type="datetime-local"
-                  step="1"
-                  :min="startMinimum"
-                  class="form-control"
-                  required
-                  :disabled="historyLocked || saving"
-                  @input="chooseStartDate"
-                />
-                <div
-                  v-if="fieldError('start_date')"
-                  id="start-date-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('start_date') }}
-                </div>
-                <div v-if="!editId" class="form-check mt-2">
+
+            <!-- Nhóm 1: Thông tin mã & Mức giảm -->
+            <div class="voucher-section mb-3">
+              <div class="voucher-section-title">1. Thông tin mã &amp; Mức giảm</div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="code" class="form-label small fw-semibold">
+                    Mã giảm giá <span class="text-danger">*</span>
+                  </label>
                   <input
-                    id="start-now"
-                    v-model="form.start_now"
-                    type="checkbox"
-                    class="form-check-input"
-                    :disabled="saving"
-                    @change="applyStartNow"
+                    id="code"
+                    v-model="form.code"
+                    v-bind="fieldProps('code')"
+                    class="form-control text-uppercase font-monospace"
+                    placeholder="Nhập mã giảm giá"
+                    required
+                    maxlength="50"
+                    pattern="[A-Za-z0-9_\-]{1,50}"
+                    :disabled="historyLocked || saving"
                   />
-                  <label for="start-now" class="form-check-label">Áp dụng ngay khi lưu</label>
+                  <div
+                    v-if="fieldError('code')"
+                    id="code-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('code') }}
+                  </div>
                 </div>
-                <div v-if="!historyLocked" class="form-text">
+
+                <div class="col-md-6">
+                  <label for="discount-type" class="form-label small fw-semibold">Loại giảm giá</label>
+                  <select
+                    id="discount-type"
+                    v-model="form.discount_type"
+                    v-bind="fieldProps('discount_type')"
+                    class="form-select"
+                    :disabled="historyLocked || saving"
+                    @change="form.max_discount_amount = null"
+                  >
+                    <option value="percent">Giảm theo phần trăm (%)</option>
+                    <option value="fixed_amount">Giảm số tiền cố định (đ)</option>
+                  </select>
+                  <div
+                    v-if="fieldError('discount_type')"
+                    id="discount-type-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('discount_type') }}
+                  </div>
+                </div>
+
+                <div :class="form.discount_type === 'percent' ? 'col-md-4' : 'col-md-6'">
+                  <label for="min-order" class="form-label small fw-semibold">Đơn tối thiểu</label>
+                  <div class="input-group">
+                    <input
+                      id="min-order"
+                      v-model="form.min_order_value"
+                      v-bind="fieldProps('min_order_value')"
+                      type="number"
+                      min="0"
+                      max="9999999999.99"
+                      step="0.01"
+                      class="form-control"
+                      placeholder="0"
+                      required
+                      :disabled="historyLocked || saving"
+                    />
+                    <span class="input-group-text">đ</span>
+                  </div>
+                  <div
+                    v-if="fieldError('min_order_value')"
+                    id="min-order-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('min_order_value') }}
+                  </div>
+                  <div v-if="hasNumericValue(form.min_order_value)" class="voucher-money-preview">
+                    {{ formatPreviewMoney(form.min_order_value) }}
+                  </div>
+                </div>
+
+                <div :class="form.discount_type === 'percent' ? 'col-md-4' : 'col-md-6'">
+                  <label for="discount-value" class="form-label small fw-semibold">
+                    Giá trị giảm <span class="text-danger">*</span>
+                  </label>
+                  <div class="input-group">
+                    <input
+                      id="discount-value"
+                      v-model="form.discount_value"
+                      v-bind="fieldProps('discount_value')"
+                      type="number"
+                      min="0.01"
+                      :max="form.discount_type === 'percent' ? 100 : Number(form.min_order_value) || 0"
+                      step="0.01"
+                      class="form-control"
+                      :placeholder="form.discount_type === 'percent' ? 'VD: 15' : 'VD: 20000'"
+                      required
+                      :disabled="historyLocked || saving"
+                    />
+                    <span class="input-group-text">
+                      {{ form.discount_type === 'percent' ? '%' : 'đ' }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="fieldError('discount_value')"
+                    id="discount-value-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('discount_value') }}
+                  </div>
+                  <div
+                    v-if="form.discount_type === 'fixed_amount' && hasNumericValue(form.discount_value)"
+                    class="voucher-money-preview text-danger"
+                  >
+                    {{ formatPreviewMoney(form.discount_value) }}
+                  </div>
+                  <div v-else-if="form.discount_type === 'fixed_amount'" class="form-text">
+                    Không vượt quá đơn tối thiểu.
+                  </div>
+                </div>
+
+                <div v-if="form.discount_type === 'percent'" class="col-md-4">
+                  <label for="max-discount" class="form-label small fw-semibold">Giảm tối đa</label>
+                  <div class="input-group">
+                    <input
+                      id="max-discount"
+                      v-model="form.max_discount_amount"
+                      v-bind="fieldProps('max_discount_amount')"
+                      type="number"
+                      min="0.01"
+                      :max="Number(form.min_order_value) || 0"
+                      step="0.01"
+                      class="form-control"
+                      :disabled="historyLocked || saving"
+                      placeholder="Không giới hạn"
+                    />
+                    <span class="input-group-text">đ</span>
+                  </div>
+                  <div
+                    v-if="fieldError('max_discount_amount')"
+                    id="max-discount-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('max_discount_amount') }}
+                  </div>
+                  <div v-if="hasNumericValue(form.max_discount_amount)" class="voucher-money-preview">
+                    {{ formatPreviewMoney(form.max_discount_amount) }}
+                  </div>
+                  <div v-else class="form-text">Để trống nếu không giới hạn.</div>
+                </div>
+              </div>
+
+              <!-- Tóm tắt ưu đãi (Preview) -->
+              <div v-if="hasNumericValue(form.discount_value)" class="voucher-summary-preview mt-3">
+                <span class="text-secondary small">Xem trước ưu đãi:</span>
+                <span class="fw-bold text-danger ms-2">
+                  Giảm
                   {{
-                    form.start_now
-                      ? 'Mã sẽ bắt đầu khi lưu. Chọn ngày giờ khác sẽ bỏ áp dụng ngay.'
-                      : 'Chọn ngày giờ từ hiện tại trở đi, hoặc chọn áp dụng ngay khi lưu.'
+                    form.discount_type === 'percent'
+                      ? `${Number(form.discount_value)}%`
+                      : formatPreviewMoney(form.discount_value)
                   }}
+                </span>
+                <span
+                  v-if="form.discount_type === 'percent' && hasNumericValue(form.max_discount_amount)"
+                  class="text-dark small ms-1"
+                >
+                  (tối đa {{ formatPreviewMoney(form.max_discount_amount) }})
+                </span>
+                <span v-if="hasNumericValue(form.min_order_value)" class="text-secondary small ms-1">
+                  cho đơn từ <strong class="text-dark">{{ formatPreviewMoney(form.min_order_value) }}</strong>
+                </span>
+              </div>
+            </div>
+
+            <!-- Nhóm 2: Điều kiện & Giới hạn sử dụng -->
+            <div class="voucher-section mb-3">
+              <div class="voucher-section-title">2. Điều kiện &amp; Giới hạn sử dụng</div>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label for="usage-limit" class="form-label small fw-semibold">Tổng lượt dùng</label>
+                  <div class="input-group">
+                    <input
+                      id="usage-limit"
+                      v-model="form.usage_limit"
+                      v-bind="fieldProps('usage_limit')"
+                      type="number"
+                      :min="minimumLimit"
+                      max="2147483647"
+                      step="1"
+                      class="form-control"
+                      :disabled="saving || (historyLocked && originalLimit === null)"
+                      placeholder="Không giới hạn"
+                    />
+                    <span class="input-group-text">lượt</span>
+                  </div>
+                  <div
+                    v-if="fieldError('usage_limit')"
+                    id="usage-limit-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('usage_limit') }}
+                  </div>
+                  <div v-if="editId" class="form-text">Đã dùng: {{ usedCount }} lượt.</div>
+                </div>
+
+                <div class="col-md-4">
+                  <label for="per-user-limit" class="form-label small fw-semibold">
+                    Mỗi tài khoản <span class="text-danger">*</span>
+                  </label>
+                  <div class="input-group">
+                    <input
+                      id="per-user-limit"
+                      v-model="form.per_user_limit"
+                      v-bind="fieldProps('per_user_limit')"
+                      type="number"
+                      :min="historyLocked ? originalPerUserLimit : 1"
+                      max="2147483647"
+                      step="1"
+                      required
+                      class="form-control"
+                      :disabled="saving"
+                    />
+                    <span class="input-group-text">lần</span>
+                  </div>
+                  <div
+                    v-if="fieldError('per_user_limit')"
+                    id="per-user-limit-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('per_user_limit') }}
+                  </div>
+                </div>
+
+                <div class="col-md-4">
+                  <label for="min-tier" class="form-label small fw-semibold">Hạng thành viên</label>
+                  <select
+                    id="min-tier"
+                    v-model="form.min_tier_id"
+                    class="form-select"
+                    v-bind="fieldProps('min_tier_id')"
+                    :disabled="historyLocked || saving"
+                  >
+                    <option :value="null">Tất cả thành viên</option>
+                    <option v-for="tier in membershipTiers" :key="tier.tier_id" :value="tier.tier_id">
+                      {{ tier.tier_name }} trở lên
+                    </option>
+                  </select>
+                  <div
+                    v-if="fieldError('min_tier_id')"
+                    id="min-tier-error"
+                    class="invalid-feedback d-block"
+                  >
+                    {{ fieldError('min_tier_id') }}
+                  </div>
                 </div>
               </div>
-              <div class="col-md-6">
-                <label for="end-date" class="form-label"
-                  >Kết thúc <span class="text-danger">*</span></label
-                ><input
-                  id="end-date"
-                  v-model="form.end_date"
-                  v-bind="fieldProps('end_date')"
-                  type="datetime-local"
-                  step="1"
-                  :min="endMinimum"
-                  class="form-control"
-                  required
-                  :disabled="saving"
-                />
-                <div
-                  v-if="fieldError('end_date')"
-                  id="end-date-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('end_date') }}
-                </div>
+            </div>
+
+            <!-- Nhóm 3: Thời gian hiệu lực & Trạng thái -->
+            <div class="voucher-section mb-0">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="voucher-section-title mb-0">3. Thời gian hiệu lực &amp; Trạng thái</div>
+                <span class="small text-muted">Giờ Việt Nam (UTC+7)</span>
               </div>
-              <div class="col-12 small text-muted">Ngày giờ áp dụng theo giờ Việt Nam (UTC+7).</div>
-              <div class="col-md-6">
-                <label for="form-status" class="form-label">Trạng thái</label
-                ><select
-                  id="form-status"
-                  v-model="form.status"
-                  v-bind="fieldProps('status')"
-                  class="form-select"
-                  :disabled="saving"
-                >
-                  <option value="active">Bật mã</option>
-                  <option value="disabled">Tắt mã</option>
-                  <option v-if="form.status === 'expired'" value="expired">Hết hạn</option>
-                </select>
-                <div
-                  v-if="fieldError('status')"
-                  id="form-status-error"
-                  class="invalid-feedback d-block"
-                  aria-live="polite"
-                >
-                  {{ fieldError('status') }}
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="start-date" class="form-label small fw-semibold">
+                    Bắt đầu <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="start-date"
+                    v-model="form.start_date"
+                    v-bind="fieldProps('start_date')"
+                    type="datetime-local"
+                    step="1"
+                    :min="startMinimum"
+                    class="form-control"
+                    required
+                    :disabled="historyLocked || saving"
+                    @input="chooseStartDate"
+                  />
+                  <div
+                    v-if="fieldError('start_date')"
+                    id="start-date-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('start_date') }}
+                  </div>
+                  <div v-if="!editId" class="form-check mt-2">
+                    <input
+                      id="start-now"
+                      v-model="form.start_now"
+                      type="checkbox"
+                      class="form-check-input"
+                      :disabled="saving"
+                      @change="applyStartNow"
+                    />
+                    <label for="start-now" class="form-check-label small">Áp dụng ngay khi lưu</label>
+                  </div>
                 </div>
-                <div class="form-text">Mã bật chỉ áp dụng khi trong thời hạn và còn lượt.</div>
+
+                <div class="col-md-6">
+                  <label for="end-date" class="form-label small fw-semibold">
+                    Kết thúc <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="end-date"
+                    v-model="form.end_date"
+                    v-bind="fieldProps('end_date')"
+                    type="datetime-local"
+                    step="1"
+                    :min="endMinimum"
+                    class="form-control"
+                    required
+                    :disabled="saving"
+                  />
+                  <div
+                    v-if="fieldError('end_date')"
+                    id="end-date-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('end_date') }}
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="form-status" class="form-label small fw-semibold">Trạng thái</label>
+                  <select
+                    id="form-status"
+                    v-model="form.status"
+                    v-bind="fieldProps('status')"
+                    class="form-select"
+                    :disabled="saving"
+                  >
+                    <option value="active">Bật mã</option>
+                    <option value="disabled">Tắt mã</option>
+                    <option v-if="form.status === 'expired'" value="expired">Hết hạn</option>
+                  </select>
+                  <div
+                    v-if="fieldError('status')"
+                    id="form-status-error"
+                    class="invalid-feedback d-block"
+                    aria-live="polite"
+                  >
+                    {{ fieldError('status') }}
+                  </div>
+                  <div class="form-text">Chỉ áp dụng khi trong hạn &amp; còn lượt.</div>
+                </div>
               </div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-light" :disabled="saving" @click="closeForm">
-              Hủy</button
-            ><button class="btn btn-primary" :disabled="saving">
-              <span v-if="saving" class="spinner-border spinner-border-sm me-2"></span
-              >{{ saving ? 'Đang lưu…' : 'Lưu mã giảm giá' }}
+          <div class="modal-footer border-top px-4 py-3 bg-light-subtle">
+            <button type="button" class="btn btn-light border px-3" :disabled="saving" @click="closeForm">
+              Hủy
+            </button>
+            <button class="btn btn-primary px-4 fw-semibold" :disabled="saving">
+              <span v-if="saving" class="spinner-border spinner-border-sm me-2"></span>
+              {{ saving ? 'Đang lưu…' : 'Lưu mã giảm giá' }}
             </button>
           </div>
         </form>
@@ -562,6 +644,14 @@ import { membershipService } from '@/services/membershipService'
 import BasePagination from '@/components/common/BasePagination.vue'
 const membershipTiers = ref([])
 import { validateVoucherForm } from '@/utils/voucherValidation'
+
+const hasNumericValue = (value) =>
+  value !== '' && value !== null && value !== undefined && Number.isFinite(Number(value)) && Number(value) >= 0
+
+const formatPreviewMoney = (value) => {
+  if (!hasNumericValue(value)) return ''
+  return `${Number(value).toLocaleString('vi-VN')} đ`
+}
 
 const states = {
   active: { label: 'Đang áp dụng', badge: 'bg-success-subtle text-success', text: 'text-success' },
@@ -933,5 +1023,49 @@ td {
 }
 .modal-content {
   border-radius: 1rem;
+  overflow: hidden;
+}
+.voucher-modal-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 0.625rem;
+  background: #eff6ff;
+  color: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.voucher-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 1rem 1.125rem;
+}
+.voucher-section-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #475569;
+  margin-bottom: 0.75rem;
+}
+.voucher-section .input-group-text {
+  background: #ffffff;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+.voucher-money-preview {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  margin-top: 0.3rem;
+}
+.voucher-summary-preview {
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.85rem;
 }
 </style>

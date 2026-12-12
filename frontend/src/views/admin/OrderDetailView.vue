@@ -203,7 +203,6 @@
               <div v-if="order.payment_review_required" class="alert alert-danger">Cần đối soát giao dịch với VNPAY. Không giao hàng hoặc đánh dấu đã hoàn tiền khi chưa kiểm tra thực tế.</div>
               <div v-else-if="order.payment_status !== 'paid'" class="alert alert-warning">Đơn chưa thanh toán thành công, chưa thể xác nhận hoặc giao hàng.</div>
               <p v-if="paymentMessage" class="text-danger" role="alert">{{ paymentMessage }}</p>
-              <button v-if="canManageOrders && order.payment && !order.payment_review_required && order.payment_status !== 'paid'" class="btn btn-sm btn-outline-primary" :disabled="checkingPayment" @click="checkPayment">{{ checkingPayment ? 'Đang kiểm tra…' : 'Đối soát với VNPAY' }}</button>
               <div v-for="payment in order.payments" :key="payment.payment_id" class="mt-2 border rounded p-2 text-break">
                 <div>Mã giao dịch: {{ payment.reference }}</div>
                 <div v-if="payment.provider_transaction_no">Mã VNPAY: {{ payment.provider_transaction_no }}</div>

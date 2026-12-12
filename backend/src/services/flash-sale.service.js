@@ -19,7 +19,9 @@ function state(sale, at) {
   return new Date(at) < new Date(sale.end_at) ? "active" : "ended";
 }
 function id(value) {
-  if (!/^[1-9]d*$/.test(String(value))) fail("Mã chương trình không hợp lệ");
+  if (!/^[1-9]\d*$/.test(String(value)) || Number(value) > 2147483647) {
+    fail("Mã chương trình không hợp lệ");
+  }
   return Number(value);
 }
 const includes = [
@@ -64,7 +66,7 @@ async function validate(payload, transaction, publish = false) {
   // Require an explicit timezone; datetime-local must be converted by the form.
   if (
     ![payload.start_at, payload.end_at].every(
-      (v) => typeof v === "string" && /(?:Z|[+-]d{2}:d{2})$/i.test(v),
+      (v) => typeof v === "string" && /(?:Z|[+-]\d{2}:\d{2})$/i.test(v),
     )
   )
     fail("Thời gian phải kèm múi giờ");

@@ -601,7 +601,7 @@ class CatalogService {
                 { model: BookImage, as: 'images', attributes: ['image_url', 'is_primary'], separate: true }
             ],
             limit,
-            order: [['created_at', 'DESC']]
+            order: [['created_at', 'DESC'], ['book_id', 'DESC']]
         });
 
         return rows.map(b => {

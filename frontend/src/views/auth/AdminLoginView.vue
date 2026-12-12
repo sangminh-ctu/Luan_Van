@@ -70,7 +70,7 @@
                   v-model.trim="email"
                   type="email"
                   class="form-control border-start-0 bg-light"
-                  placeholder="admin@bookstore.com"
+                  placeholder="Nhập email nội bộ"
                   autocomplete="username"
                   required
                 />

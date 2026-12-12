@@ -27,10 +27,11 @@ const {
     recommendFromCatalog,
 } = require('./catalog');
 const { answerPolicy, isPolicyQuestion } = require('./knowledge');
+const { answerVoucherLookup, isVoucherLookupQuestion } = require('./voucher');
 
 const TURN_TIMEOUT_MS = 28000;
 
-async function recommend(message, rawPrevious = {}, { loadDocuments } = {}) {
+async function recommend(message, rawPrevious = {}, { loadDocuments, loadVouchers, userId = null } = {}) {
     const deadline = Date.now() + TURN_TIMEOUT_MS;
     const perCall = settings().timeout;
     const remaining = () => Math.max(0, Math.min(deadline - Date.now(), perCall));
@@ -53,6 +54,14 @@ async function recommend(message, rawPrevious = {}, { loadDocuments } = {}) {
         return answerSingleBookIntent({
             intent: 'book_detail', detailAspect: 'general', message, question, targetTitle: '',
             previous, lastIds, remaining, cheaperEdition: true,
+        });
+    }
+    if (isVoucherLookupQuestion(question)) {
+        return answerVoucherLookup({
+            message,
+            userId,
+            previous,
+            ...(loadVouchers ? { loadVouchers } : {}),
         });
     }
     if (loadDocuments && isPolicyQuestion(question)) {

@@ -307,5 +307,6 @@ module.exports = {
     regularPricePattern,
     anyDiscountPattern,
     preferencePattern,
+    readAmount,
     readBudget,
 };

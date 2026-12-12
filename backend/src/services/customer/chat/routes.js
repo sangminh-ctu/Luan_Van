@@ -65,6 +65,7 @@ function serialize(result) {
         ...result,
         intent,
         ...(aspect ? { aspect } : {}),
+        vouchers: Array.isArray(result.vouchers) ? result.vouchers : [],
         suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
         sources: result.sources || [],
         source: ['gemini', 'groq'].includes(result.replySource) ? result.replySource : 'backend',
@@ -90,7 +91,8 @@ function createController(answer = recommend) {
                 const session = conversationId === undefined
                     ? createSession(owner(req), sanitizePrevious(context))
                     : accessSession(conversationId, conversationToken, owner(req));
-                const turn = await runTurn(session, message.trim(), async (text, previous) => serialize(await answer(text, previous)));
+                const userId = req.user ? req.user.user_id : null;
+                const turn = await runTurn(session, message.trim(), async (text, previous) => serialize(await answer(text, previous, { userId })));
                 return res.set('Cache-Control', 'no-store')
                     .json({ conversationId: session.id, conversationToken: session.token, ...turn });
             } catch (error) {
@@ -109,7 +111,10 @@ function createController(answer = recommend) {
 }
 
 const router = Router();
-const controller = createController((message, previous) => recommend(message, previous, { loadDocuments: loadActiveDocuments }));
+const controller = createController((message, previous, meta = {}) => recommend(message, previous, {
+    loadDocuments: loadActiveDocuments,
+    userId: meta.userId ?? null,
+}));
 const requests = new Map();
 let activeMinute = 0;
 

@@ -163,6 +163,36 @@ async function customerOffers(userId, { transaction } = {}) {
     available_count: vouchers.filter((v) => v.eligible).length,
   };
 }
+async function publicOffers({ transaction } = {}) {
+  const rows = await sequelize.query(
+    `SELECT v.*, NULL::varchar AS min_tier_name, NULL::int AS required_level,
+      to_char(v.start_date, 'YYYY-MM-DD"T"HH24:MI:SS') AS start_date,
+      to_char(v.end_date, 'YYYY-MM-DD"T"HH24:MI:SS') AS end_date
+      FROM voucher v
+      WHERE v.status = 'active'
+      AND v.min_tier_id IS NULL
+      AND v.start_date <= (clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')
+      AND v.end_date > (clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')
+      AND (v.usage_limit IS NULL OR v.used_count < v.usage_limit)
+      ORDER BY v.end_date, v.code, v.voucher_id`,
+    { transaction, type: QueryTypes.SELECT },
+  );
+  const vouchers = rows.map((row) => ({
+    ...row,
+    discount_value: Number(row.discount_value),
+    max_discount_amount:
+      row.max_discount_amount === null ? null : Number(row.max_discount_amount),
+    min_order_value: Number(row.min_order_value),
+    user_remaining_uses: null,
+    eligible: true,
+    access_status: "available",
+  }));
+  return {
+    membership: null,
+    vouchers,
+    available_count: vouchers.length,
+  };
+}
 async function consume(voucherId, transaction) {
   if (!transaction)
     throw new Error("Voucher consumption requires a transaction");
@@ -201,6 +231,7 @@ async function restore(voucherId, transaction) {
 }
 module.exports = {
   customerOffers,
+  publicOffers,
   normalizeCode,
   calculateDiscount,
   evaluate,

@@ -187,11 +187,12 @@ onBeforeUnmount(() => {
             <input 
               type="text" 
               class="form-control border-0 shadow-none text-secondary ps-3" 
-              placeholder="Tìm kiếm tựa sách, tác giả, ISBN..." 
+              placeholder="Tìm kiếm tựa sách, tác giả, mã sản phẩm..." 
               v-model="searchKeyword"
               @keyup.enter="handleSearch"
               style="font-size: 14px; background: transparent; height: 38px;"
             >
+            <!-- Ẩn tạm icon tìm kiếm bằng hình ảnh
             <router-link
               to="/search-by-image"
               class="btn btn-link text-secondary d-flex align-items-center justify-content-center px-2 text-decoration-none hover-danger"
@@ -200,6 +201,7 @@ onBeforeUnmount(() => {
             >
               <i class="bi bi-camera fs-5"></i>
             </router-link>
+            -->
             <button 
               class="btn border-0 d-flex align-items-center justify-content-center" 
               style="border-radius: 6px; width: 65px; height: 38px; background-color: #c92127;"

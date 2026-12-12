@@ -2,7 +2,7 @@
   <div class="container-fluid py-2">
     <!-- Nút quay lại & Tiêu đề -->
     <div class="d-flex align-items-center mb-4">
-      <router-link to="/admin/books" class="btn btn-light me-3 shadow-sm rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+      <router-link :to="backToBooksRoute" class="btn btn-light me-3 shadow-sm rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
         <i class="bi bi-arrow-left fs-5"></i>
       </router-link>
       <div>
@@ -49,12 +49,13 @@
 
               <div class="row g-3 mb-3">
                 <div class="col-md-6">
-                  <label class="form-label fw-bold text-secondary small">Mã ISBN (10 hoặc 13 số) <span class="text-danger">*</span></label>
+                  <label class="form-label fw-bold text-secondary small">Mã sản phẩm (tối đa 13 chữ số) <span class="text-danger">*</span></label>
                   <input
                     type="text"
                     class="form-control"
                     :class="{ 'is-invalid': errors.isbn }"
                     v-model="form.isbn"
+                    maxlength="13"
                     @input="clearFieldError('isbn')"
                     placeholder="Ví dụ: 9786045892345"
                   >
@@ -512,7 +513,7 @@
 
           <!-- Nút Lưu -->
           <div class="d-flex gap-2">
-            <router-link to="/admin/books" class="btn btn-light w-50 py-2 fw-bold">Hủy bỏ</router-link>
+            <router-link :to="backToBooksRoute" class="btn btn-light w-50 py-2 fw-bold">Hủy bỏ</router-link>
             <button type="submit" class="btn btn-primary w-50 py-2 fw-bold shadow-sm" :disabled="isSaving">
               <span v-if="isSaving" class="spinner-border spinner-border-sm me-2"></span>
               {{ isEditMode ? 'Cập nhật' : 'Tạo sách' }}
@@ -574,6 +575,10 @@ const route = useRoute()
 const router = useRouter()
 
 const isEditMode = computed(() => !!route.params.id)
+const backToBooksRoute = computed(() => ({
+  path: '/admin/books',
+  query: { ...route.query }
+}))
 const isSaving = ref(false)
 const isUploading = ref(false)
 const alertMsg = ref('')
@@ -931,14 +936,14 @@ const validateForm = () => {
     setErr('title', 'Tên sách không được vượt quá 255 ký tự.')
   }
 
-  // 2. Mã ISBN (10 hoặc 13 chữ số)
+  // 2. Mã sản phẩm (chỉ gồm chữ số, tối đa 13 chữ số)
   const rawIsbn = (form.isbn || '').trim()
   if (!rawIsbn) {
-    setErr('isbn', 'Mã ISBN không được để trống.')
+    setErr('isbn', 'Mã sản phẩm không được để trống.')
   } else {
     const cleanIsbn = rawIsbn.replace(/[-\s]/g, '')
-    if (!/^\d{10}$|^\d{13}$/.test(cleanIsbn)) {
-      setErr('isbn', 'Mã ISBN không hợp lệ (phải gồm đúng 10 hoặc 13 chữ số).')
+    if (!/^\d{1,13}$/.test(cleanIsbn)) {
+      setErr('isbn', 'Mã sản phẩm không hợp lệ (chỉ gồm chữ số, tối đa 13 chữ số).')
     }
   }
 
@@ -1098,6 +1103,7 @@ const handleSubmit = async () => {
     // Truyền thông báo thành công sang trang danh sách qua history state
     router.push({
       path: '/admin/books',
+      query: isEditMode.value ? { ...route.query } : {},
       state: { flash: `Đã ${isEditMode.value ? 'cập nhật' : 'thêm'} sách "${form.title.trim()}" thành công!` }
     })
   } catch (error) {

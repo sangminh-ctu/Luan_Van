@@ -88,6 +88,7 @@ export function useBookChat(onTurnChange) {
         replySource: data.replySource,
         intent: data.intent,
         books: data.books,
+        vouchers: Array.isArray(data.vouchers) ? data.vouchers : [],
         suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
         sources: data.sources,
       })

@@ -112,8 +112,11 @@
               <!-- Ngày tạo -->
               <td>
                 <div class="small text-secondary">{{ formatDate(receipt.created_date) }}</div>
-                <small v-if="receipt.creator?.full_name" class="text-muted" style="font-size: 11px;">
+                <small v-if="receipt.creator?.full_name" class="text-muted d-block" style="font-size: 11px;">
                   Lập bởi: {{ receipt.creator.full_name }}
+                </small>
+                <small v-if="receipt.approver?.full_name && receipt.status !== 'pending'" class="text-muted d-block" style="font-size: 11px;">
+                  {{ receipt.status === 'cancelled' ? 'Hủy bởi:' : 'Duyệt bởi:' }} {{ receipt.approver.full_name }}
                 </small>
               </td>
 
@@ -233,6 +236,22 @@
                   <span class="text-secondary d-inline-block" style="width: 110px;">Trạng thái:</span>
                   <span class="badge" :class="getStatusBadgeClass(selectedReceipt?.status)">{{ getStatusText(selectedReceipt?.status) }}</span>
                 </div>
+                <div class="col-sm-6">
+                  <span class="text-secondary d-inline-block" style="width: 110px;">Người lập:</span>
+                  <strong class="text-dark">{{ selectedReceipt?.creator?.full_name || '—' }}</strong>
+                </div>
+                <div v-if="selectedReceipt?.status !== 'pending'" class="col-sm-6">
+                  <span class="text-secondary d-inline-block" style="width: 110px;">
+                    {{ selectedReceipt?.status === 'cancelled' ? 'Người hủy:' : 'Người duyệt:' }}
+                  </span>
+                  <strong class="text-dark">{{ selectedReceipt?.approver?.full_name || '—' }}</strong>
+                </div>
+                <div v-if="selectedReceipt?.status !== 'pending' && selectedReceipt?.approved_at" class="col-sm-6">
+                  <span class="text-secondary d-inline-block" style="width: 110px;">
+                    {{ selectedReceipt?.status === 'cancelled' ? 'Thời gian hủy:' : 'Thời gian duyệt:' }}
+                  </span>
+                  <strong class="text-dark">{{ formatDate(selectedReceipt.approved_at) }}</strong>
+                </div>
                 <div v-if="selectedReceipt?.note" class="col-12 pt-2 border-top mt-2">
                   <span class="text-secondary d-inline-block" style="width: 110px;">Ghi chú:</span>
                   <span class="text-dark">{{ selectedReceipt.note }}</span>
@@ -256,7 +275,7 @@
                     <td class="ps-3 text-muted">{{ idx + 1 }}</td>
                     <td>
                       <div class="fw-bold text-dark">{{ item.book?.title }}</div>
-                      <small class="text-secondary">{{ item.book?.isbn ? 'ISBN: ' + item.book.isbn : '' }}</small>
+                      <small class="text-secondary">{{ item.book?.isbn ? 'Mã sản phẩm: ' + item.book.isbn : '' }}</small>
                     </td>
                     <td class="text-center fw-bold">{{ item.quantity }}</td>
                     <td class="text-end">{{ formatCurrency(item.unit_cost) }}</td>
@@ -343,8 +362,24 @@
               Bạn đang yêu cầu hủy phiếu <strong>{{ targetReceipt?.receipt_code }}</strong>.
             </p>
             <div class="mb-3">
-              <label class="form-label small fw-bold text-secondary">Lý do hủy</label>
-              <textarea class="form-control" rows="3" v-model="cancelReason" placeholder="Nhập lý do hủy phiếu này..."></textarea>
+              <label class="form-label small fw-bold text-secondary">
+                Lý do hủy <span class="text-danger">*</span>
+              </label>
+              <textarea
+                class="form-control"
+                :class="{ 'is-invalid': cancelReasonError }"
+                rows="3"
+                maxlength="500"
+                v-model="cancelReason"
+                placeholder="Nhập lý do hủy phiếu này..."
+                @input="cancelReasonError = ''"
+              ></textarea>
+              <div class="d-flex justify-content-between align-items-center mt-1">
+                <div v-if="cancelReasonError" class="invalid-feedback d-block m-0">
+                  {{ cancelReasonError }}
+                </div>
+                <small class="text-muted ms-auto">{{ cancelReason.trim().length }}/500</small>
+              </div>
             </div>
             <div class="d-flex justify-content-end gap-2">
               <button type="button" class="btn btn-light" @click="showCancelModal = false">Bỏ qua</button>
@@ -399,6 +434,7 @@ const targetReceipt = ref(null)
 
 const showCancelModal = ref(false)
 const cancelReason = ref('')
+const cancelReasonError = ref('')
 
 const filters = reactive({
   search: '',
@@ -504,22 +540,37 @@ const confirmComplete = async () => {
 const openCancelModal = (receipt) => {
   targetReceipt.value = receipt
   cancelReason.value = ''
+  cancelReasonError.value = ''
   showCancelModal.value = true
 }
 
 // Xác nhận hủy phiếu
 const confirmCancel = async () => {
   if (!targetReceipt.value) return
+  const trimmedReason = cancelReason.value.trim()
+  if (!trimmedReason) {
+    cancelReasonError.value = 'Vui lòng nhập lý do hủy phiếu.'
+    return
+  }
+  if (trimmedReason.length > 500) {
+    cancelReasonError.value = 'Lý do hủy phiếu không được vượt quá 500 ký tự.'
+    return
+  }
   try {
     isSubmitting.value = true
-    const res = await inventoryService.cancelReceipt(targetReceipt.value.receipt_id, cancelReason.value)
+    const res = await inventoryService.cancelReceipt(targetReceipt.value.receipt_id, trimmedReason)
     alertType.value = 'success'
     alertMsg.value = res.message || 'Đã hủy phiếu thành công!'
     showCancelModal.value = false
     await fetchReceipts()
   } catch (error) {
-    alertType.value = 'danger'
-    alertMsg.value = error.response?.data?.message || 'Lỗi hủy phiếu: ' + error.message
+    const message = error.response?.data?.message || 'Lỗi hủy phiếu: ' + error.message
+    if (error.response?.status === 400) {
+      cancelReasonError.value = message
+    } else {
+      alertType.value = 'danger'
+      alertMsg.value = message
+    }
   } finally {
     isSubmitting.value = false
   }

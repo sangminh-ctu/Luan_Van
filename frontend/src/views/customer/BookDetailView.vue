@@ -282,7 +282,7 @@
                 <table class="table table-borderless table-sm mb-0 small">
                   <tbody>
                     <tr class="border-bottom">
-                      <td class="text-secondary py-2" style="width: 35%;">Mã hàng</td>
+                      <td class="text-secondary py-2" style="width: 35%;">Mã sản phẩm</td>
                       <td class="text-dark py-2">{{ book.isbn || ('BK' + book.book_id.toString().padStart(6, '0')) }}</td>
                     </tr>
                     <tr class="border-bottom">
@@ -295,7 +295,7 @@
                     </tr>
                     <tr class="border-bottom">
                       <td class="text-secondary py-2">Người Dịch</td>
-                      <td class="text-dark py-2">Đang cập nhật</td>
+                      <td class="text-dark py-2">{{ book.translator || '--' }}</td>
                     </tr>
                     <tr class="border-bottom">
                       <td class="text-secondary py-2">NXB</td>
